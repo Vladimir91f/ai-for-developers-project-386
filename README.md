@@ -10,20 +10,33 @@
 
 ## Стек
 
-- Разное
+- **Контракт:** TypeSpec → OpenAPI 3.1
+- **Фронтенд:** TypeScript, React, Vite, Mantine, SDK из OpenAPI
+- **Бэкенд:** Node.js, TypeScript, Fastify (типы и схемы из OpenAPI)
+- **Окружение:** mise (версия Node.js), Git
+
+Подробнее — `ARCHITECTURE.md`.
 
 ## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
 
 ```bash
 git clone https://github.com/Vladimir91f/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise install                # Node.js из mise.toml
+cd api-contract && npm install && cd ..   # зависимости контракта
+cd frontend && npm install && cd ..       # зависимости фронтенда
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+mise run contract   # TypeSpec -> api-contract/tsp-output/openapi.yaml
+mise run client     # OpenAPI -> TypeScript SDK (frontend/src/api/generated)
+mise run dev        # контракт + SDK + Vite dev-сервер (http://localhost:5173)
+mise run build      # контракт + SDK + сборка фронтенда в frontend/dist
+```
+
+<!-- Добавьте запись asciinema с демонстрацией запуска -->
 
 ---
 
