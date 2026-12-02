@@ -1,5 +1,48 @@
 [tools]
 node = "24"
+# Quality gates. Pinned on purpose: developers and CI read this file.
+hk = "2.15.0"
+jactionlint = "2.7.0"
+betterleaks = "1.10.1"
+typos = "1.53.0"
+oxfmt = "0.81.0"
+vacuum = "0.43.0"
+"github:agent-sh/agnix" = "0.62.1"
+osv-scanner = "2.7.1"
+
+[tasks.install]
+description = "Install npm dependencies in every package"
+depends = ["install-contract", "install-backend", "install-frontend"]
+
+[tasks.install-contract]
+dir = "api-contract"
+run = "npm install"
+
+[tasks.install-backend]
+dir = "backend"
+run = "npm install"
+
+[tasks.install-frontend]
+dir = "frontend"
+run = "npm install"
+
+[tasks.check]
+description = "Run every check (hooks, linters, types, tests). CI runs this exact task"
+depends = ["contract", "client", "backend-generate"]
+run = "hk check --all"
+
+[tasks.fix]
+description = "Apply the safe autofixes, then review the diff"
+depends = ["contract", "client", "backend-generate"]
+run = "hk fix"
+
+[tasks.security]
+description = "Scan lockfiles for known vulnerabilities (needs network)"
+run = "osv-scanner scan source -r ."
+
+[tasks.hooks]
+description = "Install the git hooks in this clone"
+run = "hk install --mise"
 
 [tasks.contract]
 description = "Compile TypeSpec contract to OpenAPI 3.1"

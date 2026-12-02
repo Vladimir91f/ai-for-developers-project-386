@@ -3,9 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "description": "Fastify backend using types and JSON schemas generated from the OpenAPI contract",
-  "engines": {
-    "node": ">=22.18.0"
-  },
   "scripts": {
     "generate": "openapi-ts",
     "predev": "npm run generate",
@@ -15,6 +12,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint",
+    "knip": "knip --no-progress",
     "test": "npm run generate && tsx --test test/health.test.ts"
   },
   "dependencies": {
@@ -24,7 +23,12 @@
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
     "@types/node": "^24.13.0",
+    "knip": "^6.50.0",
+    "oxlint": "^1.96.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
   }
 }

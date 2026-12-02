@@ -87,8 +87,7 @@ export default function App() {
               <Alert color="red" title="Ошибка запроса">
                 <Text size="sm">{ping.message}</Text>
                 <Text size="xs" c="dimmed" mt={4}>
-                  Бэкенд не запущен? Проверьте, что он слушает порт из
-                  vite.config.ts.
+                  Бэкенд не запущен? Проверьте, что он слушает порт из vite.config.ts.
                 </Text>
               </Alert>
             )}

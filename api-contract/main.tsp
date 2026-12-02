@@ -2,6 +2,7 @@ import "@typespec/http";
 
 using Http;
 
+/** API календаря встреч: проверка доступности сервиса и работа с бронированиями. */
 @service(#{ title: "AI for Developers API" })
 namespace ApiContract;
 

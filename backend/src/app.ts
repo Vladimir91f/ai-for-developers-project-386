@@ -8,9 +8,7 @@ export type BuildAppOptions = {
 };
 
 /** Создаёт приложение Fastify со всеми маршрутами. */
-export async function buildApp({
-  logger = true,
-}: BuildAppOptions = {}): Promise<FastifyInstance> {
+export async function buildApp({ logger = true }: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger ? { level: config.logLevel } : false,
   });
