@@ -23,18 +23,40 @@
 git clone https://github.com/Vladimir91f/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 mise install                # Node.js из mise.toml
+npm install                 # зависимости корня (concurrently)
 cd api-contract && npm install && cd ..   # зависимости контракта
 cd frontend && npm install && cd ..       # зависимости фронтенда
+cd backend && npm install && cd ..        # зависимости бэкенда
 ```
 
 ## Использование
 
+Одна команда из корня репозитория — бэкенд и фронтенд вместе:
+
 ```bash
-mise run contract   # TypeSpec -> api-contract/tsp-output/openapi.yaml
-mise run client     # OpenAPI -> TypeScript SDK (frontend/src/api/generated)
-mise run dev        # контракт + SDK + Vite dev-сервер (http://localhost:5173)
-mise run build      # контракт + SDK + сборка фронтенда в frontend/dist
+mise run start   # Fastify (http://localhost:3000) + Vite (http://localhost:5173)
 ```
+
+`Ctrl+C` останавливает оба сервера.
+
+Раздельный запуск (два терминала):
+
+```bash
+mise run backend    # контракт + типы/схемы + Fastify (http://localhost:3000)
+mise run dev        # контракт + SDK + Vite dev-сервер (http://localhost:5173)
+```
+
+Отдельные задачи:
+
+```bash
+mise run contract         # TypeSpec -> api-contract/tsp-output/openapi.yaml
+mise run client           # OpenAPI -> TypeScript SDK (frontend/src/api/generated)
+mise run backend-build    # контракт + типы/схемы + сборка бэкенда (backend/dist)
+mise run test             # тесты бэкенда
+mise run build            # контракт + SDK + сборка фронтенда и бэкенда
+```
+
+В dev-режиме Vite проксирует `/ping` на `http://localhost:3000` (см. `frontend/vite.config.ts`).
 
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 

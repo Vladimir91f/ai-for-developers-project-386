@@ -1,0 +1,15 @@
+# Logs
+logs
+*.log
+
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Local environment
+.env
+
+# Generated from the OpenAPI contract (see `npm run generate`)
+src/api/generated

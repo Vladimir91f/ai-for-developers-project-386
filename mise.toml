@@ -12,14 +12,43 @@ dir = "frontend"
 depends = ["contract"]
 run = "npm run api:generate"
 
+[tasks.backend]
+description = "Generate backend types/schemas from OpenAPI and run Fastify dev server"
+dir = "backend"
+depends = ["contract"]
+run = "npm run dev"
+
+[tasks.backend-generate]
+description = "Generate backend types/schemas from OpenAPI"
+dir = "backend"
+depends = ["contract"]
+run = "npm run generate"
+
+[tasks.start]
+description = "Run backend and frontend together"
+depends = ["client", "backend-generate"]
+run = "npm run start"
+
+[tasks.backend-build]
+description = "Generate backend types/schemas from OpenAPI and build with tsc"
+dir = "backend"
+depends = ["contract"]
+run = "npm run build"
+
+[tasks.test]
+description = "Run backend tests"
+dir = "backend"
+depends = ["contract"]
+run = "npm test"
+
 [tasks.dev]
-description = "Run frontend dev server"
+description = "Generate SDK and run frontend dev server"
 dir = "frontend"
 depends = ["client"]
 run = "npm run dev"
 
 [tasks.build]
-description = "Build contract, SDK and frontend bundle"
+description = "Build contract, SDK, frontend bundle and backend"
+depends = ["client", "backend-build"]
 dir = "frontend"
-depends = ["client"]
 run = "npm run build"

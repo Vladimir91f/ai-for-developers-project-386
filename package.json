@@ -1,0 +1,12 @@
+{
+  "name": "ai-for-developers-project-386",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Meeting booking calendar: TypeSpec contract, React frontend, Fastify backend",
+  "scripts": {
+    "start": "concurrently --kill-others --names api,web --prefix-colors blue,green \"npm --prefix backend run serve\" \"npm --prefix frontend run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
