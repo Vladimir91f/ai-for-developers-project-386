@@ -109,9 +109,14 @@ hooks {
   }
   ["pre-push"] {
     steps {
+      // Scans every commit in the pushed range, so a secret that one commit adds
+      // and a later one removes still fails the push.
       ["betterleaks"] = (Builtins.betterleaks) { scan = "commits" }
-      ...fast
-      ...deep
+      // The same aggregate command as CI: it regenerates the contract, the SDK and
+      // the backend types first, which a fresh clone does not have yet.
+      ["project-check"] {
+        check = "mise run check"
+      }
     }
   }
 }

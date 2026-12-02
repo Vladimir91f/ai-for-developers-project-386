@@ -66,6 +66,10 @@ mise run hooks      # один раз в клоне: хуки pre-commit и pre-
 mise run security   # OSV-Scanner по lockfile (нужна сеть)
 ```
 
+`pre-commit` проверяет только добавленные строки (секреты, формат, линтер, опечатки),
+`pre-push` запускает ту же `mise run check`, что и CI. Обойти хук при необходимости:
+`git push --no-verify`.
+
 CI вызывает `mise run check` в `.github/workflows/quality.yml`; уязвимости
 сканируются отдельно по расписанию (`.github/workflows/security.yml`).
 Правила для агентов — `AGENTS.md`.
