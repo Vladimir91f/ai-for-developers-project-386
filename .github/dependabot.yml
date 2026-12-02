@@ -1,0 +1,57 @@
+version: 2
+updates:
+  # One entry per npm project: this repository has no npm workspaces.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      root:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: '/api-contract'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      api-contract:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: '/backend'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      backend:
+        patterns:
+          - '*'
+
+  - package-ecosystem: npm
+    directory: '/frontend'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      frontend:
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'
