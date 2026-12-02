@@ -28,6 +28,10 @@
     "tsx": "^4.23.15",
     "typescript": "~5.9.0"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "js-yaml": "^4.3.2"
+  },
   "engines": {
     "node": ">=22.18.0"
   }

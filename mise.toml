@@ -38,7 +38,7 @@ run = "hk fix"
 
 [tasks.security]
 description = "Scan lockfiles for known vulnerabilities (needs network)"
-run = "osv-scanner scan source -r ."
+run = "osv-scanner scan source -r . --config osv-scanner.toml"
 
 [tasks.hooks]
 description = "Install the git hooks in this clone"
