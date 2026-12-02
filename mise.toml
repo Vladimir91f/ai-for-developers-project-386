@@ -1,0 +1,7 @@
+[tools]
+node = "24"
+
+[tasks.contract]
+description = "Compile TypeSpec contract to OpenAPI 3.1"
+dir = "api-contract"
+run = "npm run compile"
