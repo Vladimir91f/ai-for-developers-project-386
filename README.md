@@ -22,11 +22,8 @@
 ```bash
 git clone https://github.com/Vladimir91f/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
-mise install                # Node.js из mise.toml
-npm install                 # зависимости корня (concurrently)
-cd api-contract && npm install && cd ..   # зависимости контракта
-cd frontend && npm install && cd ..       # зависимости фронтенда
-cd backend && npm install && cd ..        # зависимости бэкенда
+mise install       # Node.js и инструменты проверок из mise.toml
+mise run install   # зависимости всех npm-пакетов
 ```
 
 ## Использование
@@ -57,6 +54,21 @@ mise run build            # контракт + SDK + сборка фронтен
 ```
 
 В dev-режиме Vite проксирует `/ping` на `http://localhost:3000` (см. `frontend/vite.config.ts`).
+
+## Проверки качества
+
+Один набор проверок для локальной работы и CI:
+
+```bash
+mise run check      # формат, линтеры, типы, тесты, knip, vacuum, jactionlint, agnix
+mise run fix        # безопасные автофиксы (после — git diff)
+mise run hooks      # один раз в клоне: хуки pre-commit и pre-push
+mise run security   # OSV-Scanner по lockfile (нужна сеть)
+```
+
+CI вызывает `mise run check` в `.github/workflows/quality.yml`; уязвимости
+сканируются отдельно по расписанию (`.github/workflows/security.yml`).
+Правила для агентов — `AGENTS.md`.
 
 <!-- Добавьте запись asciinema с демонстрацией запуска -->
 
