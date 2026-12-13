@@ -34,3 +34,17 @@
 - `.github/workflows/hexlet-check.yml` не редактировать и не удалять.
 
 Этот файл проверяет `agnix`, поэтому после его правки нужен `mise run check`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues живут в GitHub Issues, операции через `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Пять стандартных labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` в корне, ADR в `docs/adr/`. See `docs/agents/domain.md`.

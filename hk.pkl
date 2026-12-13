@@ -18,6 +18,8 @@ local ignored = List(
   "api-contract/tsp-output/**",
   "**/package-lock.json",
   ".github/**",
+  ".agents/**",
+  "skills-lock.json",
 )
 
 /// Fast checks: seconds, safe to run on staged files.
