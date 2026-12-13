@@ -3,16 +3,23 @@ node = "24"
 # Quality gates. Pinned on purpose: developers and CI read this file.
 hk = "2.15.0"
 jactionlint = "2.7.0"
+shellcheck = "0.12.0"
 betterleaks = "1.10.1"
 typos = "1.53.0"
 oxfmt = "0.81.0"
+rumdl = "0.4.2"
 vacuum = "0.43.0"
+"github:oasdiff/oasdiff" = "1.43.0"
 "github:agent-sh/agnix" = "0.62.1"
 osv-scanner = "2.7.1"
 
 [tasks.install]
 description = "Install npm dependencies in every package"
-depends = ["install-contract", "install-backend", "install-frontend"]
+depends = ["install-root", "install-contract", "install-backend", "install-frontend"]
+
+[tasks.install-root]
+description = "Install root tooling: import graph and commit message linter"
+run = "npm install"
 
 [tasks.install-contract]
 dir = "api-contract"
@@ -39,6 +46,18 @@ run = "hk fix"
 [tasks.security]
 description = "Scan lockfiles for known vulnerabilities (needs network)"
 run = "osv-scanner scan source -r . --config osv-scanner.toml"
+
+[tasks.contract-diff]
+description = "Fail on breaking OpenAPI changes against a git ref (default origin/main)"
+run = "node scripts/contract-diff.mjs"
+
+[tasks.commits]
+description = "Check commit messages against Conventional Commits (default origin/main)"
+run = "node scripts/check-commits.mjs"
+
+[tasks.imports]
+description = "Check the import graph: cycles, package boundaries, dev deps in prod code"
+run = "npm run imports"
 
 [tasks.hooks]
 description = "Install the git hooks in this clone"

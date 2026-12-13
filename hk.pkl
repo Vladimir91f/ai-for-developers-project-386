@@ -2,6 +2,7 @@
 ///
 /// The same configuration drives the git hooks and CI:
 ///   pre-commit -> staged files, fixes are applied and staged
+///   commit-msg -> Conventional Commits for the message being written
 ///   pre-push   -> every check, whole project
 ///   check      -> `mise run check` (CI calls this task)
 ///
@@ -42,6 +43,12 @@ local fast = new Mapping<String, Step> {
     check = "typos --force-exclude {{files}}"
     fix = "typos --force-exclude --write-changes {{files}}"
   }
+  ["rumdl"] {
+    glob = List("**/*.md")
+    exclude = List("**/node_modules/**", "**/dist/**", "**/src/api/generated/**", "api-contract/tsp-output/**")
+    check = "rumdl check {{files}}"
+    fix = "rumdl fmt {{files}}"
+  }
   ["jactionlint"] {
     glob = List(".github/workflows/*.y*ml", ".github/actions/**/action.y*ml", ".github/dependabot.y*ml")
     batch = true
@@ -75,6 +82,15 @@ local deep = new Mapping<String, Step> {
   ["knip-backend"] {
     check = "npm --prefix backend run knip"
   }
+  ["imports"] {
+    check = "npm run imports"
+  }
+  ["commits"] {
+    check = "node scripts/check-commits.mjs"
+  }
+  ["contract-diff"] {
+    check = "node scripts/contract-diff.mjs"
+  }
   ["openapi"] {
     check = "vacuum lint api-contract/tsp-output/openapi.yaml"
   }
@@ -85,6 +101,15 @@ local deep = new Mapping<String, Step> {
 }
 
 hooks {
+  ["commit-msg"] {
+    steps {
+      // Сообщение проверяется до того, как коммит создан: Conventional Commits.
+      // `npm exec` берёт локальный commitlint из корневого package.json.
+      ["commitlint"] {
+        check = "npm exec -- commitlint --edit {{commit_msg_file}}"
+      }
+    }
+  }
   ["pre-commit"] {
     fix = true
     stash = "git"
