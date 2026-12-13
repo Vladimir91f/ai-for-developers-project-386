@@ -3,7 +3,7 @@ import "@typespec/http";
 using Http;
 
 /** API календаря встреч: проверка доступности сервиса и работа с бронированиями. */
-@service(#{ title: "AI for Developers API" })
+@service(#{ title: "Календарь звонков API" })
 namespace ApiContract;
 
 /** Ответ эндпоинта проверки доступности. */
