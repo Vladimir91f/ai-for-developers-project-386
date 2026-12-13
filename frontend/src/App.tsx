@@ -37,6 +37,11 @@ export default function App() {
       return;
     }
 
+    if (!data) {
+      setPing({ status: 'error', message: 'Пустой ответ API' });
+      return;
+    }
+
     setPing({ status: 'success', data });
   };
 
