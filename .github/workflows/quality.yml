@@ -19,10 +19,16 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      # Two checks compare against the base branch: commit messages and the
+      # OpenAPI contract. Both need the base ref, so the clone is not shallow.
+      COMMIT_BASE: origin/${{ github.base_ref || 'main' }}
+      CONTRACT_BASE: origin/${{ github.base_ref || 'main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       - name: Install npm dependencies
         run: mise run install
