@@ -4,7 +4,7 @@
 
 ## Требования
 
-- mise (https://mise.jdx.dev) — версия Node.js задаётся в `../mise.toml`.
+- mise (<https://mise.jdx.dev>) — версия Node.js задаётся в `../mise.toml`.
 
 ## Команды
 

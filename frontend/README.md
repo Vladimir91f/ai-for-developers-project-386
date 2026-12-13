@@ -37,7 +37,7 @@ npm run lint           # oxlint
 
 ## Структура
 
-```
+```text
 src/
   api/
     client.ts          # настроенный клиент (baseUrl из env)

@@ -1,6 +1,8 @@
 # Backend
 
-Node.js + TypeScript + Fastify. Типы и JSON Schema для валидации/сериализации генерируются из контракта OpenAPI 3.1. Эндпоинты реализуют контракт, описанный в `../api-contract/main.tsp`.
+Node.js + TypeScript + Fastify. Типы и JSON Schema для валидации/сериализации
+генерируются из контракта OpenAPI 3.1. Эндпоинты реализуют контракт, описанный в
+`../api-contract/main.tsp`.
 
 ## Требования
 
@@ -40,7 +42,7 @@ npm test               # тесты через node:test + tsx
 
 ## Структура
 
-```
+```text
 src/
   api/generated/       # типы и JSON Schema из OpenAPI — не редактируется, в git не коммитится
   routes/health.ts     # GET /ping по контракту Health
