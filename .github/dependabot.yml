@@ -33,6 +33,13 @@ updates:
       backend:
         patterns:
           - '*'
+    # @hey-api/openapi-ts 0.99 reads ts.SyntaxKind, which the TypeScript 7
+    # package (native compiler) does not expose: generation crashes in CI.
+    # Remove once a published openapi-ts supports TypeScript 7. Review 2027-01-01.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
 
   - package-ecosystem: npm
     directory: '/frontend'
@@ -44,6 +51,12 @@ updates:
       frontend:
         patterns:
           - '*'
+    # Same limitation as /backend: openapi-ts 0.99 breaks on TypeScript 7.
+    # Remove once a published openapi-ts supports TypeScript 7. Review 2027-01-01.
+    ignore:
+      - dependency-name: 'typescript'
+        update-types:
+          - 'version-update:semver-major'
 
   - package-ecosystem: github-actions
     directory: '/'
