@@ -20,7 +20,9 @@
   `origin/main`.
 - `npm test` в `backend/` перечисляет файлы явно: новый `test/*.test.ts` не
   запустится в `mise run check`, пока его не добавить в скрипт. Один файл:
-  `npx tsx --test test/health.test.ts` из `backend/`. У фронтенда тестов нет.
+  `npx tsx --test test/health.test.ts` из `backend/`. Фронтенд проверяется
+  Vitest (`npm --prefix frontend test`), файлы `*.test.tsx` находятся рядом
+  с кодом.
 - Vite проксирует только `/ping`; новый эндпоинт требует записи
   в `frontend/vite.config.ts` или `VITE_API_BASE_URL`.
 - `mise run imports` падает на циклы, неподключённые файлы, devDeps в прод-коде

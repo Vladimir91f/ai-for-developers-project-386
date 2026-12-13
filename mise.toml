@@ -98,9 +98,18 @@ depends = ["contract"]
 run = "npm run build"
 
 [tasks.test]
+description = "Run backend and frontend tests"
+depends = ["test-backend", "test-frontend"]
+
+[tasks.test-backend]
 description = "Run backend tests"
 dir = "backend"
 depends = ["contract"]
+run = "npm test"
+
+[tasks.test-frontend]
+description = "Run frontend tests"
+dir = "frontend"
 run = "npm test"
 
 [tasks.dev]

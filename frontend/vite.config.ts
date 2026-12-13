@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 // Прокси в dev-режиме: запросы к API уходят на бэкенд (Fastify).
 // Адрес бэкенда задаётся переменной BACKEND_ORIGIN (см. .env.example).
@@ -13,6 +14,10 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/ping': backendOrigin,
       },
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
     },
   };
 });

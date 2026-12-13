@@ -48,7 +48,7 @@ mise run dev        # контракт + SDK + Vite dev-сервер (http://loc
 mise run contract         # TypeSpec -> api-contract/tsp-output/openapi.yaml
 mise run client           # OpenAPI -> TypeScript SDK (frontend/src/api/generated)
 mise run backend-build    # контракт + типы/схемы + сборка бэкенда (backend/dist)
-mise run test             # тесты бэкенда
+mise run test             # тесты бэкенда и фронтенда
 mise run build            # контракт + SDK + сборка фронтенда и бэкенда
 ```
 

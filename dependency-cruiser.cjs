@@ -23,7 +23,7 @@ module.exports = {
       comment: 'Файл никто не импортирует: мёртвый код или забытая регистрация.',
       from: {
         orphan: true,
-        pathNot: ['\\.d\\.ts$'],
+        pathNot: ['\\.d\\.ts$', '\\.(test|spec)\\.tsx?$'],
       },
       to: {},
     },
@@ -33,7 +33,7 @@ module.exports = {
       comment: 'Пакет из devDependencies попал в код, который собирается в прод.',
       from: {
         path: '^(frontend|backend)/src/',
-        pathNot: ['\\.(test|spec)\\.(ts|tsx)$', '/api/generated/'],
+        pathNot: ['\\.(test|spec)\\.(ts|tsx)$', '/api/generated/', '/src/test/'],
       },
       to: {
         dependencyTypes: ['npm-dev'],

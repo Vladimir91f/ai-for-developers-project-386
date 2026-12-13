@@ -78,6 +78,9 @@ local deep = new Mapping<String, Step> {
   ["test-backend"] {
     check = "npm --prefix backend test"
   }
+  ["test-frontend"] {
+    check = "npm --prefix frontend test"
+  }
   ["knip-frontend"] {
     check = "npm --prefix frontend run knip"
   }

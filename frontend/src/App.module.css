@@ -1,0 +1,11 @@
+.navLink {
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.navLink:hover {
+  color: var(--mantine-color-dimmed);
+  text-decoration: none;
+}
