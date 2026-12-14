@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { config } from './config';
 import { registerErrorHandler } from './errors';
@@ -18,6 +22,8 @@ export type BuildAppOptions = {
   now?: () => Date;
   /** Тестовый шов: общий `preHandler`, например барьер одновременного старта. */
   preHandler?: AppPreHandler;
+  /** Каталог собранного фронтенда; по умолчанию берётся из STATIC_DIR. */
+  staticDir?: string;
 };
 
 /** Создаёт приложение Fastify со всеми маршрутами и собственным хранилищем. */
@@ -25,6 +31,7 @@ export async function buildApp({
   logger = true,
   now,
   preHandler,
+  staticDir = config.staticDir,
 }: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger ? { level: config.logLevel } : false,
@@ -35,6 +42,36 @@ export async function buildApp({
 
   if (preHandler) {
     app.addHook('preHandler', preHandler);
+  }
+
+  if (staticDir) {
+    const indexFile = join(staticDir, 'index.html');
+    if (!existsSync(indexFile)) {
+      throw new Error(`STATIC_DIR не содержит index.html: ${staticDir}`);
+    }
+    const indexHtml = await readFile(indexFile, 'utf8');
+
+    // Навигация браузера по /book и /admin/* должна открыть SPA, а не API.
+    // SDK шлёт Accept без text/html, поэтому его запросы идут в маршруты API.
+    app.addHook('onRequest', async (request, reply) => {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return;
+      }
+
+      const accept = request.headers.accept ?? '';
+      if (!accept.includes('text/html')) {
+        return;
+      }
+
+      const path = request.url.split('?')[0] ?? '/';
+      if (path.startsWith('/assets/') || path === '/favicon.svg') {
+        return;
+      }
+
+      return reply.type('text/html; charset=utf-8').send(indexHtml);
+    });
+
+    await app.register(fastifyStatic, { root: staticDir });
   }
 
   await app.register(healthRoutes);

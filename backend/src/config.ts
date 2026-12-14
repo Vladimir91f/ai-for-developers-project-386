@@ -22,4 +22,6 @@ export const config = {
   host: process.env.HOST ?? '0.0.0.0',
   port: readPort(process.env.PORT),
   logLevel: process.env.LOG_LEVEL ?? 'info',
+  /** Каталог собранного фронтенда; в dev не задан, в контейнере — /app/public. */
+  staticDir: process.env.STATIC_DIR?.trim() || undefined,
 } as const;

@@ -1,0 +1,13 @@
+.git
+.github
+.agents
+.dockerignore
+node_modules
+**/node_modules
+**/dist
+api-contract/tsp-output
+frontend/src/api/generated
+backend/src/api/generated
+.env
+**/.env
+*.log

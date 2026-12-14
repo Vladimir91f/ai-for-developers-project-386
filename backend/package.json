@@ -14,9 +14,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
     "knip": "knip --no-progress",
-    "test": "npm run generate && tsx --test test/health.test.ts test/event-types.test.ts test/event-type-edit.test.ts test/schedule.test.ts test/availability.test.ts test/bookings.test.ts test/admin-bookings.test.ts test/errors.test.ts"
+    "test": "npm run generate && tsx --test test/health.test.ts test/event-types.test.ts test/event-type-edit.test.ts test/schedule.test.ts test/availability.test.ts test/bookings.test.ts test/admin-bookings.test.ts test/errors.test.ts test/static.test.ts"
   },
   "dependencies": {
+    "@fastify/static": "^8.3.0",
     "dotenv": "^18.0.0",
     "fastify": "^5.12.8"
   },
