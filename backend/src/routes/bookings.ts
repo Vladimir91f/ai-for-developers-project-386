@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { BookingStatusSchema, CreateBookingRequestSchema } from '../api/generated/schemas.gen';
+import { CreateBookingRequestSchema } from '../api/generated/schemas.gen';
 import type {
   Booking,
   CreateBookingRequest,
@@ -7,6 +7,7 @@ import type {
   SlotTaken,
   ValidationError,
 } from '../api/generated/types.gen';
+import { bookingSchema } from '../booking-schema';
 import {
   notFoundSchema,
   slotTakenSchema,
@@ -17,41 +18,6 @@ import {
 } from '../errors';
 import type { AppStore } from '../store/app-store';
 import { createBooking } from '../store/bookings';
-
-/**
- * JSON-схема записи для сериализации Fastify.
- *
- * Сгенерированная `BookingSchema` ссылается на статус через `$ref`, а
- * сериализатор Fastify не разрешает такие ссылки без регистрации компонентов.
- * Поэтому статус берётся из сгенерированной `BookingStatusSchema` напрямую.
- */
-const bookingSchema = {
-  type: 'object',
-  required: [
-    'id',
-    'eventTypeId',
-    'eventTypeTitle',
-    'durationMinutes',
-    'startsAt',
-    'endsAt',
-    'guestName',
-    'guestEmail',
-    'status',
-    'createdAt',
-  ],
-  properties: {
-    id: { type: 'string' },
-    eventTypeId: { type: 'string' },
-    eventTypeTitle: { type: 'string' },
-    durationMinutes: { type: 'integer' },
-    startsAt: { type: 'string', format: 'date-time' },
-    endsAt: { type: 'string', format: 'date-time' },
-    guestName: { type: 'string' },
-    guestEmail: { type: 'string' },
-    status: BookingStatusSchema,
-    createdAt: { type: 'string', format: 'date-time' },
-  },
-} as const;
 
 /**
  * Публичные эндпоинты записей.

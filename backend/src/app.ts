@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { config } from './config';
 import { registerErrorHandler } from './errors';
+import { adminBookingsRoutes } from './routes/admin-bookings';
 import { adminEventTypesRoutes } from './routes/admin-event-types';
 import { adminScheduleRoutes } from './routes/admin-schedule';
 import { bookingsRoutes } from './routes/bookings';
@@ -41,6 +42,7 @@ export async function buildApp({
   await app.register(adminEventTypesRoutes(store));
   await app.register(adminScheduleRoutes(store));
   await app.register(bookingsRoutes(store));
+  await app.register(adminBookingsRoutes(store));
 
   return app;
 }
