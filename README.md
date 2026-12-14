@@ -89,7 +89,7 @@ mise run build            # контракт + SDK + сборка фронтен
 | `/admin/bookings`      | Предстоящие записи и отмена           |
 
 В dev-режиме Vite проксирует `/ping`, `/event-types`, `/bookings` и `/admin` на
-`http://localhost:3000` (см. `frontend/vite.config.ts`). В продакшене фронтенд и
+`http://127.0.0.1:3000` (см. `frontend/vite.config.ts`). В продакшене фронтенд и
 API должны быть на одном origin либо за обратным прокси с теми же путями;
 отдельной переменной адреса API у сгенерированного SDK нет.
 

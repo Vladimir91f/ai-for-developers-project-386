@@ -14,6 +14,7 @@ import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Availability, AvailabilityDay, Booking, EventType } from '../api/generated';
 import { bookingsCreate, eventTypesAvailability, eventTypesList } from '../api/generated';
+import classes from '../App.module.css';
 import { formatDayLabel, formatTime } from '../formatting/time';
 
 type LoadState =
@@ -151,9 +152,9 @@ export function BookEventPage() {
   return (
     <Container size="lg" py="xl">
       <Stack gap="lg">
-        <Button component={Link} to="/book" variant="subtle" w="fit-content">
+        <Link className={classes.navLink} to="/book">
           К списку типов встреч
-        </Button>
+        </Link>
 
         {state.status === 'loading' ? <Loader data-testid="availability-loader" /> : null}
 
@@ -185,12 +186,14 @@ export function BookEventPage() {
               </Text>
             </Stack>
 
-            <Group gap="xs" wrap="nowrap" style={{ overflowX: 'auto' }}>
+            <Group gap="xs" wrap="wrap">
               {state.availability.days.map((day) => (
                 <Button
                   key={day.date}
                   data-testid={`day-${day.date}`}
                   variant={day.date === selectedDate ? 'filled' : 'default'}
+                  styles={{ label: { whiteSpace: 'nowrap' } }}
+                  style={{ flexShrink: 0 }}
                   onClick={() => {
                     setSelectedDate(day.date);
                     setSelectedSlot(undefined);
