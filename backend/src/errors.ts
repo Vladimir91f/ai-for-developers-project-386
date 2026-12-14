@@ -1,6 +1,7 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ErrorBodySchema, FieldViolationSchema } from './api/generated/schemas.gen';
 import type {
+  BookingAlreadyCancelled,
   FieldViolation,
   NotFoundError,
   SlotTaken,
@@ -52,6 +53,16 @@ export const notFoundSchema = {
   properties: {
     ...ErrorBodySchema.properties,
     code: { type: 'string', enum: ['NOT_FOUND'] },
+  },
+} as const;
+
+/** JSON-схема ошибки `BOOKING_ALREADY_CANCELLED` для сериализации Fastify. */
+export const bookingAlreadyCancelledSchema = {
+  type: 'object',
+  required: ['code', 'message'],
+  properties: {
+    ...ErrorBodySchema.properties,
+    code: { type: 'string', enum: ['BOOKING_ALREADY_CANCELLED'] },
   },
 } as const;
 
@@ -138,6 +149,14 @@ export function toSlotTakenError(): SlotTaken {
   return {
     code: 'SLOT_TAKEN',
     message: 'Это время уже занято другой записью. Выберите другой слот.',
+  };
+}
+
+/** Собирает тело `409 BOOKING_ALREADY_CANCELLED`. */
+export function toBookingAlreadyCancelledError(): BookingAlreadyCancelled {
+  return {
+    code: 'BOOKING_ALREADY_CANCELLED',
+    message: 'Запись уже отменена. Слот свободен для нового гостя.',
   };
 }
 

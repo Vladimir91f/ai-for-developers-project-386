@@ -2,6 +2,7 @@ import { AppShell, Container, Group, Text } from '@mantine/core';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import classes from './App.module.css';
 import { CalendarIcon } from './components/CalendarIcon';
+import { AdminBookingsPage } from './pages/AdminBookingsPage';
 import { AdminEventTypesPage } from './pages/AdminEventTypesPage';
 import { AdminSchedulePage } from './pages/AdminSchedulePage';
 import { BookEventPage } from './pages/BookEventPage';
@@ -53,6 +54,7 @@ export default function App() {
             <Route path="/book/:eventTypeId" element={<BookEventPage />} />
             <Route path="/admin/event-types" element={<AdminEventTypesPage />} />
             <Route path="/admin/schedule" element={<AdminSchedulePage />} />
+            <Route path="/admin/bookings" element={<AdminBookingsPage />} />
           </Routes>
         </AppShell.Main>
       </AppShell>

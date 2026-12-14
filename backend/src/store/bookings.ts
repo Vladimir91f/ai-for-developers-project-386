@@ -9,6 +9,12 @@ export type CreateBookingResult =
   | { outcome: 'slot-unavailable' }
   | { outcome: 'slot-taken' };
 
+/** Итог попытки отменить запись. */
+export type CancelBookingResult =
+  | { outcome: 'cancelled'; booking: Booking }
+  | { outcome: 'not-found' }
+  | { outcome: 'already-cancelled' };
+
 /** Полуинтервалы [startsAt, endsAt) пересекаются; касание границ — не пересечение. */
 function overlaps(booking: Booking, startsAt: string, endsAt: string): boolean {
   return booking.status === 'active' && booking.startsAt < endsAt && startsAt < booking.endsAt;
@@ -66,4 +72,38 @@ export function createBooking(
   store.bookings.push(booking);
 
   return { outcome: 'created', booking };
+}
+
+/**
+ * Предстоящие записи владельца: только активные и только со стартом в будущем.
+ * Порядок — по возрастанию начала, независимо от типа встречи.
+ */
+export function listUpcomingBookings(store: AppStore): Booking[] {
+  const now = store.now().getTime();
+
+  return store.bookings
+    .filter((booking) => booking.status === 'active' && Date.parse(booking.startsAt) > now)
+    .sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt));
+}
+
+/**
+ * Отменяет запись: переводит статус в `cancelled`, из-за чего слот снова свободен.
+ *
+ * Смена статуса синхронна и происходит в одном критическом участке хранилища:
+ * параллельная отмена второй раз увидит уже отменённую запись.
+ */
+export function cancelBooking(store: AppStore, bookingId: string): CancelBookingResult {
+  const booking = store.bookings.find((candidate) => candidate.id === bookingId);
+
+  if (!booking) {
+    return { outcome: 'not-found' };
+  }
+
+  if (booking.status === 'cancelled') {
+    return { outcome: 'already-cancelled' };
+  }
+
+  booking.status = 'cancelled';
+
+  return { outcome: 'cancelled', booking };
 }
