@@ -32,17 +32,18 @@ npm run lint           # oxlint
 
 Скопируйте `.env.example` в `.env` и при необходимости измените:
 
-- `VITE_API_BASE_URL` — адрес API. Пусто = тот же origin (в dev работает прокси).
-- `BACKEND_ORIGIN` — куда Vite проксирует `/ping` в dev (по умолчанию `http://localhost:3000`).
+- `BACKEND_ORIGIN` — куда Vite проксирует `/ping`, `/event-types`, `/bookings` и
+  `/admin` в dev (по умолчанию `http://localhost:3000`).
 
 ## Структура
 
 ```text
 src/
   api/
-    client.ts          # настроенный клиент (baseUrl из env)
     generated/         # SDK из OpenAPI — не редактируется, в git не коммитится
-  App.tsx              # UI: проверка GET /ping
+  components/          # иконки и общие элементы интерфейса
+  pages/               # HomePage, BookPage, BookEventPage, Admin*Page
+  App.tsx              # маршруты и общая шапка
   main.tsx             # MantineProvider + точка входа
 openapi-ts.config.ts   # настройки генератора @hey-api/openapi-ts
 ```
@@ -57,9 +58,8 @@ openapi-ts.config.ts   # настройки генератора @hey-api/openap
 Файл `src/api/generated/sdk.gen.ts` содержит типизированные функции, например:
 
 ```ts
-import { healthPing } from './api/generated/sdk.gen';
-import { apiClient } from './api/client';
+import { eventTypesList } from './api/generated';
 
-const { data } = await healthPing({ client: apiClient, throwOnError: true });
-data.message; // string — тип выведен из контракта
+const { data } = await eventTypesList();
+data?.[0]?.title; // string | undefined — тип выведен из контракта
 ```

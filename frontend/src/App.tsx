@@ -2,8 +2,12 @@ import { AppShell, Container, Group, Text } from '@mantine/core';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import classes from './App.module.css';
 import { CalendarIcon } from './components/CalendarIcon';
+import { AdminBookingsPage } from './pages/AdminBookingsPage';
+import { AdminEventTypesPage } from './pages/AdminEventTypesPage';
+import { AdminSchedulePage } from './pages/AdminSchedulePage';
+import { BookEventPage } from './pages/BookEventPage';
+import { BookPage } from './pages/BookPage';
 import { HomePage } from './pages/HomePage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 
 /** Каркас приложения: шапка со ссылками и страницы по маршрутам. */
 export default function App() {
@@ -35,8 +39,8 @@ export default function App() {
                 <Link className={classes.navLink} to="/book">
                   Записаться
                 </Link>
-                <Link className={classes.navLink} to="/events">
-                  Предстоящие события
+                <Link className={classes.navLink} to="/admin/event-types">
+                  Админка
                 </Link>
               </Group>
             </Group>
@@ -46,8 +50,11 @@ export default function App() {
         <AppShell.Main>
           <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/book" element={<PlaceholderPage title="Запись" />} />
-            <Route path="/events" element={<PlaceholderPage title="Предстоящие события" />} />
+            <Route path="/book" element={<BookPage />} />
+            <Route path="/book/:eventTypeId" element={<BookEventPage />} />
+            <Route path="/admin/event-types" element={<AdminEventTypesPage />} />
+            <Route path="/admin/schedule" element={<AdminSchedulePage />} />
+            <Route path="/admin/bookings" element={<AdminBookingsPage />} />
           </Routes>
         </AppShell.Main>
       </AppShell>

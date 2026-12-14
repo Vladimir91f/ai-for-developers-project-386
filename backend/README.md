@@ -44,13 +44,20 @@ npm test               # тесты через node:test + tsx
 
 ```text
 src/
-  api/generated/       # типы и JSON Schema из OpenAPI — не редактируется, в git не коммитится
-  routes/health.ts     # GET /ping по контракту Health
-  app.ts               # сборка приложения Fastify (buildApp)
-  config.ts            # переменные окружения
-  server.ts            # listen + graceful shutdown
-test/health.test.ts    # проверка GET /ping через app.inject
-openapi-ts.config.ts   # настройки генератора @hey-api/openapi-ts
+  api/generated/         # типы и JSON Schema из OpenAPI — не редактируется, в git не коммитится
+  availability/slots.ts  # окно 14 дней и сетка свободных слотов
+  booking-overlap.ts     # единый предикат занятости полуинтервала для слотов и записи
+  booking-schema.ts      # JSON-схема Booking для сериализации Fastify
+  errors.ts              # схемы ошибок и обработчик единого тела ошибки
+  store/                 # состояние в памяти: профиль, рабочее время, записи
+    app-store.ts         # создание хранилища и сид рабочего времени
+    bookings.ts          # создание, список предстоящих и отмена записей
+  routes/                # HTTP-маршруты: health, публичные и админские
+  app.ts                 # сборка приложения Fastify (buildApp)
+  config.ts              # переменные окружения
+  server.ts              # listen + graceful shutdown
+test/                    # HTTP-тесты через app.inject (node:test + tsx)
+openapi-ts.config.ts     # настройки генератора @hey-api/openapi-ts
 ```
 
 ## Контракт — единственный источник истины
@@ -86,8 +93,8 @@ app.get(
 );
 ```
 
-## Текущие эндпоинты
+## Эндпоинты
 
-| Метод | Путь    | Описание                         |
-|-------|---------|----------------------------------|
-| GET   | `/ping` | Проверка доступности API (pong)  |
+Полная таблица с кодами ответов — `../api-contract/README.md`. Бэкенд реализует
+все операции контракта: `/ping`, публичные `/event-types` и `/bookings`, а также
+админские `/admin/event-types`, `/admin/schedule` и `/admin/bookings`.
