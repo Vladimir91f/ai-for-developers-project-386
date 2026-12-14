@@ -1,6 +1,6 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ErrorBodySchema, FieldViolationSchema } from './api/generated/schemas.gen';
-import type { FieldViolation, ValidationError } from './api/generated/types.gen';
+import type { FieldViolation, NotFoundError, ValidationError } from './api/generated/types.gen';
 
 /**
  * JSON-схемы тел ошибок для сериализации Fastify.
@@ -27,6 +27,16 @@ export const eventTypeIdTakenSchema = {
   properties: {
     ...ErrorBodySchema.properties,
     code: { type: 'string', enum: ['EVENT_TYPE_ID_TAKEN'] },
+  },
+} as const;
+
+/** JSON-схема ошибки `NOT_FOUND` для сериализации Fastify. */
+export const notFoundSchema = {
+  type: 'object',
+  required: ['code', 'message'],
+  properties: {
+    ...ErrorBodySchema.properties,
+    code: { type: 'string', enum: ['NOT_FOUND'] },
   },
 } as const;
 
@@ -99,6 +109,11 @@ export function toFieldValidationError(details: readonly FieldViolation[]): Vali
     message: 'Проверьте данные формы.',
     details: [...details],
   };
+}
+
+/** Собирает тело `404 NOT_FOUND`. */
+export function toNotFoundError(message: string): NotFoundError {
+  return { code: 'NOT_FOUND', message };
 }
 
 /** Превращает ошибки схемы в единое тело ошибки контракта. */

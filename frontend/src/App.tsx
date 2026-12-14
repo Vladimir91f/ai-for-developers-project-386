@@ -4,9 +4,9 @@ import classes from './App.module.css';
 import { CalendarIcon } from './components/CalendarIcon';
 import { AdminEventTypesPage } from './pages/AdminEventTypesPage';
 import { AdminSchedulePage } from './pages/AdminSchedulePage';
+import { BookEventPage } from './pages/BookEventPage';
 import { BookPage } from './pages/BookPage';
 import { HomePage } from './pages/HomePage';
-import { PlaceholderPage } from './pages/PlaceholderPage';
 
 /** Каркас приложения: шапка со ссылками и страницы по маршрутам. */
 export default function App() {
@@ -50,10 +50,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/book" element={<BookPage />} />
-            <Route
-              path="/book/:eventTypeId"
-              element={<PlaceholderPage title="Запись на встречу" />}
-            />
+            <Route path="/book/:eventTypeId" element={<BookEventPage />} />
             <Route path="/admin/event-types" element={<AdminEventTypesPage />} />
             <Route path="/admin/schedule" element={<AdminSchedulePage />} />
           </Routes>
