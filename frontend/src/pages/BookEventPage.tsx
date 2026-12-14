@@ -191,6 +191,8 @@ export function BookEventPage() {
                   key={day.date}
                   data-testid={`day-${day.date}`}
                   variant={day.date === selectedDate ? 'filled' : 'default'}
+                  styles={{ label: { whiteSpace: 'nowrap' } }}
+                  style={{ flexShrink: 0 }}
                   onClick={() => {
                     setSelectedDate(day.date);
                     setSelectedSlot(undefined);
