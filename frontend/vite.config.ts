@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/ping': backendOrigin,
+        '/event-types': backendOrigin,
+        '/admin': backendOrigin,
       },
     },
     test: {
