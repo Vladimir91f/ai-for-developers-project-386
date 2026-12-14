@@ -107,6 +107,71 @@ model Availability {
   days: AvailabilityDay[];
 }
 
+/** Статус записи: активная запись занимает время, отменённая — нет. */
+enum BookingStatus {
+  /** Запись занимает слот. */
+  Active: "active",
+
+  /** Запись отменена владельцем и слот свободен. */
+  Cancelled: "cancelled",
+}
+
+/** Запись гостя на слот типа встречи. */
+model Booking {
+  /** Идентификатор записи. */
+  id: string;
+
+  /** Идентификатор типа встречи на момент записи. */
+  eventTypeId: string;
+
+  /** Снимок названия типа встречи на момент записи. */
+  eventTypeTitle: string;
+
+  /** Снимок длительности типа встречи на момент записи. */
+  durationMinutes: int32;
+
+  /** Момент начала записи в UTC. */
+  startsAt: utcDateTime;
+
+  /** Момент окончания записи в UTC: начало плюс длительность. */
+  endsAt: utcDateTime;
+
+  /** Имя гостя. */
+  @minLength(1)
+  @maxLength(100)
+  guestName: string;
+
+  /** Email гостя для связи. */
+  @format("email")
+  @maxLength(254)
+  guestEmail: string;
+
+  /** Статус записи. */
+  status: BookingStatus;
+
+  /** Момент создания записи в UTC. */
+  createdAt: utcDateTime;
+}
+
+/** Тело запроса на создание записи. */
+model CreateBookingRequest {
+  /** Идентификатор типа встречи, на который записывается гость. */
+  eventTypeId: string;
+
+  /** Начало выбранного свободного слота в UTC. */
+  startsAt: utcDateTime;
+
+  /** Имя гостя. */
+  @minLength(1)
+  @maxLength(100)
+  guestName: string;
+
+  /** Email гостя для связи. */
+  @format("email")
+  @maxLength(254)
+  guestEmail: string;
+}
+
 /** Path-параметр типа встречи. */
 model EventTypePath {
   @path eventTypeId: string;
@@ -123,6 +188,21 @@ interface EventTypes {
   @route("/event-types/{eventTypeId}/availability")
   @get
   availability(...EventTypePath): Availability | NotFoundError;
+}
+
+@tag("Bookings")
+interface Bookings {
+  /** Создать запись на выбранный свободный слот. */
+  @route("/bookings")
+  @post
+  create(@body body: CreateBookingRequest):
+    | {
+        @statusCode statusCode: 201;
+        @body body: Booking;
+      }
+    | ValidationError
+    | NotFoundError
+    | SlotTaken;
 }
 
 /** Общая форма тела ошибки API. */
@@ -146,6 +226,13 @@ model NotFoundError extends ErrorBody {
 model EventTypeIdTaken extends ErrorBody {
   @statusCode statusCode: 409;
   code: "EVENT_TYPE_ID_TAKEN";
+}
+
+/** Выбранный слот пересекается с активной записью. */
+@error
+model SlotTaken extends ErrorBody {
+  @statusCode statusCode: 409;
+  code: "SLOT_TAKEN";
 }
 
 /** Одна проблема валидации входных данных. */
