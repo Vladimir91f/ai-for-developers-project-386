@@ -1,4 +1,4 @@
-import type { EventType, WorkingInterval } from '../api/generated/types.gen';
+import type { Booking, EventType, WorkingInterval } from '../api/generated/types.gen';
 
 /** Профиль владельца календаря. В MVP он один и без аутентификации. */
 type OwnerProfile = {
@@ -6,25 +6,6 @@ type OwnerProfile = {
   name: string;
   /** Часовой пояс отображения и расчёта слотов. */
   timezone: string;
-};
-
-/** Статус записи: активная запись занимает время, отменённая — нет. */
-type BookingStatus = 'active' | 'cancelled';
-
-/**
- * Запись в хранилище.
- *
- * Полная форма появится в контракте вместе с операциями записи; расчёту
- * доступности нужны только занимаемый интервал и статус.
- */
-export type Booking = {
-  id: string;
-  eventTypeId: string;
-  /** Начало интервала в UTC, ISO 8601. */
-  startsAt: string;
-  /** Конец интервала в UTC, ISO 8601. */
-  endsAt: string;
-  status: BookingStatus;
 };
 
 /** Состояние приложения в памяти процесса. */
@@ -38,12 +19,10 @@ export type AppStore = {
   now: () => Date;
 };
 
-/** Начальное состояние хранилища и тестовые швы. */
+/** Начальное состояние хранилища. */
 export type CreateAppStoreOptions = {
   /** Часы приложения; по умолчанию системное время. */
   now?: () => Date;
-  /** Начальные записи: шов для проверки занятости до появления операций записи. */
-  bookings?: readonly Booking[];
 };
 
 /** Расписание по умолчанию: Пн–Пт 09:00–18:00. */
@@ -57,15 +36,12 @@ function defaultSchedule(): WorkingInterval[] {
  * Типы встреч не сеются: владелец создаёт их сам. Рестарт очищает всё,
  * кроме профиля и расписания, — осознанное ограничение MVP.
  */
-export function createAppStore({
-  now = () => new Date(),
-  bookings = [],
-}: CreateAppStoreOptions = {}): AppStore {
+export function createAppStore({ now = () => new Date() }: CreateAppStoreOptions = {}): AppStore {
   return {
     owner: { id: 'owner', name: 'Владелец календаря', timezone: 'Europe/Moscow' },
     schedule: defaultSchedule(),
     eventTypes: [],
-    bookings: [...bookings],
+    bookings: [],
     now,
   };
 }

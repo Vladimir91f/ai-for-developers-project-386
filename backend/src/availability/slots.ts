@@ -2,10 +2,10 @@ import type {
   Availability,
   AvailabilityDay,
   AvailabilitySlot,
+  Booking,
   EventType,
   WorkingInterval,
 } from '../api/generated/types.gen';
-import type { Booking } from '../store/app-store';
 
 /** Длина окна записи в календарных днях. */
 const windowDays = 14;

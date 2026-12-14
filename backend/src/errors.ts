@@ -1,6 +1,11 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { ErrorBodySchema, FieldViolationSchema } from './api/generated/schemas.gen';
-import type { FieldViolation, NotFoundError, ValidationError } from './api/generated/types.gen';
+import type {
+  FieldViolation,
+  NotFoundError,
+  SlotTaken,
+  ValidationError,
+} from './api/generated/types.gen';
 
 /**
  * JSON-схемы тел ошибок для сериализации Fastify.
@@ -27,6 +32,16 @@ export const eventTypeIdTakenSchema = {
   properties: {
     ...ErrorBodySchema.properties,
     code: { type: 'string', enum: ['EVENT_TYPE_ID_TAKEN'] },
+  },
+} as const;
+
+/** JSON-схема ошибки `SLOT_TAKEN` для сериализации Fastify. */
+export const slotTakenSchema = {
+  type: 'object',
+  required: ['code', 'message'],
+  properties: {
+    ...ErrorBodySchema.properties,
+    code: { type: 'string', enum: ['SLOT_TAKEN'] },
   },
 } as const;
 
@@ -93,10 +108,12 @@ function messageOf(violation: SchemaViolation): string {
       return `Значение должно быть не меньше ${String(limit)}.`;
     case 'maximum':
       return `Значение должно быть не больше ${String(limit)}.`;
-    case 'minItems':
-      return 'Нужен хотя бы один элемент.';
     case 'type':
       return 'Неверный тип значения.';
+    case 'format':
+      return 'Некорректный формат значения.';
+    case 'minItems':
+      return 'Нужен хотя бы один элемент.';
     default:
       return 'Некорректное значение.';
   }
@@ -114,6 +131,14 @@ export function toFieldValidationError(details: readonly FieldViolation[]): Vali
 /** Собирает тело `404 NOT_FOUND`. */
 export function toNotFoundError(message: string): NotFoundError {
   return { code: 'NOT_FOUND', message };
+}
+
+/** Собирает тело `409 SLOT_TAKEN`. */
+export function toSlotTakenError(): SlotTaken {
+  return {
+    code: 'SLOT_TAKEN',
+    message: 'Это время уже занято другой записью. Выберите другой слот.',
+  };
 }
 
 /** Превращает ошибки схемы в единое тело ошибки контракта. */

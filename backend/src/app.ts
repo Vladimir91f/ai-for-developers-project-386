@@ -1,39 +1,46 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { config } from './config';
 import { registerErrorHandler } from './errors';
 import { adminEventTypesRoutes } from './routes/admin-event-types';
 import { adminScheduleRoutes } from './routes/admin-schedule';
+import { bookingsRoutes } from './routes/bookings';
 import { eventTypesRoutes } from './routes/event-types';
 import { healthRoutes } from './routes/health';
-import type { Booking } from './store/app-store';
 import { createAppStore } from './store/app-store';
 
+/** Хук до обработчика: тестовый шов для барьера конкурентности. */
+type AppPreHandler = (request: FastifyRequest, reply: FastifyReply) => Promise<void> | void;
 export type BuildAppOptions = {
   /** Включить логи Fastify (pino). По умолчанию включены. */
   logger?: boolean;
   /** Часы приложения; тесты фиксируют «сегодня» и текущий момент. */
   now?: () => Date;
-  /** Начальные записи: шов для проверки занятости до появления операций записи. */
-  bookings?: readonly Booking[];
+  /** Тестовый шов: общий `preHandler`, например барьер одновременного старта. */
+  preHandler?: AppPreHandler;
 };
 
 /** Создаёт приложение Fastify со всеми маршрутами и собственным хранилищем. */
 export async function buildApp({
   logger = true,
   now,
-  bookings,
+  preHandler,
 }: BuildAppOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: logger ? { level: config.logLevel } : false,
   });
 
-  const store = createAppStore({ now, bookings });
+  const store = createAppStore({ now });
   registerErrorHandler(app);
+
+  if (preHandler) {
+    app.addHook('preHandler', preHandler);
+  }
 
   await app.register(healthRoutes);
   await app.register(eventTypesRoutes(store));
   await app.register(adminEventTypesRoutes(store));
   await app.register(adminScheduleRoutes(store));
+  await app.register(bookingsRoutes(store));
 
   return app;
 }
