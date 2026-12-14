@@ -47,6 +47,29 @@ model EventType {
   durationMinutes: int32;
 }
 
+/**
+ * Новые значения типа встречи; идентификатор задаётся путём и не меняется.
+ *
+ * Поля валидируются так же, как при создании. Дубликат идентификатора при
+ * изменении невозможен: `id` не входит в тело запроса.
+ */
+model UpdateEventTypeRequest {
+  /** Название типа встречи. */
+  @minLength(1)
+  @maxLength(100)
+  title: string;
+
+  /** Описание для гостя: что будет на встрече. */
+  @minLength(1)
+  @maxLength(1000)
+  description: string;
+
+  /** Длительность встречи в минутах: 5–480, кратно 5. */
+  @minValue(5)
+  @maxValue(480)
+  durationMinutes: int32;
+}
+
 /** Рабочий интервал владельца в конкретный день недели. */
 model WorkingInterval {
   /** День недели: 1 — понедельник, 7 — воскресенье. */
@@ -275,6 +298,12 @@ model ValidationError extends ErrorBody {
   details?: FieldViolation[];
 }
 
+/** Path-параметр типа встречи в админских операциях. */
+model AdminEventTypePath {
+  /** Идентификатор типа встречи; изменить его нельзя. */
+  @path id: string;
+}
+
 @tag("Admin")
 interface AdminEventTypes {
   /** Создать тип встречи. */
@@ -287,6 +316,22 @@ interface AdminEventTypes {
       }
     | ValidationError
     | EventTypeIdTaken;
+
+  /** Изменить название, описание и длительность типа встречи. */
+  @route("/admin/event-types/{id}")
+  @patch
+  update(...AdminEventTypePath, @body body: UpdateEventTypeRequest):
+    | EventType
+    | ValidationError
+    | NotFoundError;
+
+  /**
+   * Удалить тип встречи. Существующие записи сохраняют снимок названия и
+   * длительности, а тип перестаёт быть доступен гостю.
+   */
+  @route("/admin/event-types/{id}")
+  @delete
+  remove(...AdminEventTypePath): void | NotFoundError;
 }
 
 @tag("Admin")
