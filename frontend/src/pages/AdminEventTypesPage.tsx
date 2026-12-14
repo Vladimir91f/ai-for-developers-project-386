@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import type { EventType, EventTypeIdTaken, ValidationError } from '../api/generated';
 import { adminEventTypesCreate, eventTypesList } from '../api/generated';
+import { AdminTabs } from '../components/AdminTabs';
 
 type LoadState =
   | { status: 'loading' }
@@ -140,6 +141,8 @@ export function AdminEventTypesPage() {
   return (
     <Container size="lg" py="xl">
       <Stack gap="lg">
+        <AdminTabs />
+
         <Group justify="space-between" align="flex-start">
           <Stack gap="xs">
             <Title order={1} size="h2">

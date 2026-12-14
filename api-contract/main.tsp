@@ -47,6 +47,39 @@ model EventType {
   durationMinutes: int32;
 }
 
+/** Рабочий интервал владельца в конкретный день недели. */
+model WorkingInterval {
+  /** День недели: 1 — понедельник, 7 — воскресенье. */
+  @minValue(1)
+  @maxValue(7)
+  weekday: int32;
+
+  /** Начало интервала в формате `HH:mm` в часовом поясе владельца. */
+  @pattern("^([01][0-9]|2[0-3]):[0-5][0-9]$", "Ожидается время в формате HH:mm.")
+  startTime: string;
+
+  /** Конец интервала в формате `HH:mm` в часовом поясе владельца. */
+  @pattern("^([01][0-9]|2[0-3]):[0-5][0-9]$", "Ожидается время в формате HH:mm.")
+  endTime: string;
+}
+
+/** Недельное рабочее время владельца: часовой пояс и интервалы по дням. */
+model Schedule {
+  /** Часовой пояс владельца, в котором заданы интервалы. */
+  timezone: string;
+
+  /** Рабочие интервалы; пустой список запрещён. */
+  @minItems(1)
+  intervals: WorkingInterval[];
+}
+
+/** Новое недельное рабочее время; заменяет текущее расписание целиком. */
+model ReplaceScheduleRequest {
+  /** Новый набор интервалов; пустой список запрещён. */
+  @minItems(1)
+  intervals: WorkingInterval[];
+}
+
 @tag("Event types")
 interface EventTypes {
   /** Список типов встреч, опубликованных владельцем. */
@@ -102,4 +135,17 @@ interface AdminEventTypes {
       }
     | ValidationError
     | EventTypeIdTaken;
+}
+
+@tag("Admin")
+interface AdminSchedule {
+  /** Текущее недельное рабочее время владельца. */
+  @route("/admin/schedule")
+  @get
+  read(): Schedule;
+
+  /** Заменить недельное рабочее время целиком. */
+  @route("/admin/schedule")
+  @put
+  replace(@body body: ReplaceScheduleRequest): Schedule | ValidationError;
 }
