@@ -10,10 +10,11 @@ import {
   TextInput,
   Title,
 } from '@mantine/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Schedule, ValidationError, WorkingInterval } from '../api/generated';
+import { useCallback, useRef, useState } from 'react';
+import type { ValidationError, WorkingInterval } from '../api/generated';
 import { adminScheduleRead, adminScheduleReplace } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
+import { useLoad } from '../hooks/useLoad';
 
 /** Дни недели по контракту: 1 — понедельник, 7 — воскресенье. */
 const weekdayOptions = [
@@ -33,11 +34,6 @@ type ScheduleRow = {
   startTime: string;
   endTime: string;
 };
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; timezone: string }
-  | { status: 'failed' };
 
 type RowErrors = {
   weekday?: string;
@@ -106,7 +102,6 @@ function toRequestInterval(row: ScheduleRow): WorkingInterval {
 
 /** Админский экран недельного рабочего времени: интервалы по дням недели. */
 export function AdminSchedulePage() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [rows, setRows] = useState<ScheduleRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -124,38 +119,19 @@ export function AdminSchedulePage() {
     };
   }, []);
 
-  const showSchedule = useCallback(
-    (schedule: Schedule | undefined): void => {
-      if (!schedule) {
-        setState({ status: 'failed' });
-        return;
-      }
+  // Строки формы — производные от загруженного рабочего времени. Ответ сервера
+  // раскладывается в строки в том же батче, что и состояние загрузки.
+  const loadSchedule = useCallback(async () => {
+    const result = await adminScheduleRead();
 
-      setRows(schedule.intervals.map((interval) => createRow(interval)));
-      setState({ status: 'ready', timezone: schedule.timezone });
-    },
-    [createRow],
-  );
+    if (result.data) {
+      setRows(result.data.intervals.map((interval) => createRow(interval)));
+    }
 
-  useEffect(() => {
-    let active = true;
+    return result;
+  }, [createRow]);
 
-    adminScheduleRead()
-      .then(({ data }) => {
-        if (active) {
-          showSchedule(data);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          showSchedule(undefined);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [showSchedule]);
+  const { state, reload } = useLoad(loadSchedule);
 
   const updateRow = (
     key: number,
@@ -196,14 +172,12 @@ export function AdminSchedulePage() {
         return;
       }
 
-      if (result.data) {
-        showSchedule(result.data);
+      if (await reload()) {
+        setSaved(true);
       }
-
-      setSaved(true);
     } catch {
       setErrors({
-        global: ['Не удалось сохранить расписание. Попробуйте ещё раз.'],
+        global: ['Не удалось сохранить рабочее время. Попробуйте ещё раз.'],
         rows: {},
       });
     } finally {
@@ -229,24 +203,24 @@ export function AdminSchedulePage() {
 
         {state.status === 'loading' ? <Loader data-testid="schedule-loader" /> : null}
 
-        {state.status === 'failed' ? (
-          <Alert color="red" title="Не удалось загрузить расписание">
+        {state.status === 'error' ? (
+          <Alert color="red" title="Не удалось загрузить рабочее время">
             Обновите страницу и попробуйте ещё раз.
           </Alert>
         ) : null}
 
         {state.status === 'ready' ? (
           <>
-            <Text>Часовой пояс: {state.timezone}</Text>
+            <Text>Часовой пояс: {state.data.timezone}</Text>
 
             {saved ? (
-              <Alert color="green" title="Расписание сохранено">
+              <Alert color="green" title="Рабочее время сохранено">
                 Гости увидят новые интервалы сразу.
               </Alert>
             ) : null}
 
             {errors && errors.global.length > 0 ? (
-              <Alert color="red" title="Проверьте расписание">
+              <Alert color="red" title="Проверьте рабочее время">
                 <Stack gap={4}>
                   {errors.global.map((message) => (
                     <Text key={message} size="sm">
