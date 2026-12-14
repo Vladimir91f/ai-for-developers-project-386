@@ -2,10 +2,11 @@ import { MantineProvider } from '@mantine/core';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { eventTypesAvailability, eventTypesList } from '../api/generated';
+import { bookingsCreate, eventTypesAvailability, eventTypesList } from '../api/generated';
 import { BookEventPage } from './BookEventPage';
 
 vi.mock('../api/generated', () => ({
+  bookingsCreate: vi.fn(),
   eventTypesAvailability: vi.fn(),
   eventTypesList: vi.fn(),
 }));
@@ -15,6 +16,19 @@ const introCall = {
   title: 'Знакомство',
   description: 'Короткий созвон, чтобы обсудить задачу.',
   durationMinutes: 60,
+};
+
+const confirmedBooking = {
+  id: 'booking-1',
+  eventTypeId: 'intro-call',
+  eventTypeTitle: 'Знакомство',
+  durationMinutes: 60,
+  startsAt: '2026-01-06T06:00:00.000Z',
+  endsAt: '2026-01-06T07:00:00.000Z',
+  guestName: 'Анна Петрова',
+  guestEmail: 'anna@example.com',
+  status: 'active',
+  createdAt: '2026-01-05T10:00:00.000Z',
 };
 
 /** Четырнадцать дней с 5 января 2026; слоты есть во вторник и среду. */
@@ -45,8 +59,10 @@ function renderBookEventPage(eventTypeId = 'intro-call') {
 }
 
 beforeEach(() => {
+  vi.mocked(bookingsCreate).mockReset();
   vi.mocked(eventTypesList).mockReset();
   vi.mocked(eventTypesAvailability).mockReset();
+  vi.mocked(bookingsCreate).mockResolvedValue({ data: confirmedBooking } as never);
   vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
   vi.mocked(eventTypesAvailability).mockResolvedValue({
     data: availability,
@@ -112,6 +128,69 @@ describe('BookEventPage', () => {
 
     await waitFor(() => {
       expect(eventTypesAvailability).toHaveBeenCalledWith({ path: { eventTypeId: 'intro-call' } });
+    });
+  });
+
+  it('отправляет имя, email и выбранный слот', async () => {
+    renderBookEventPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
+    fireEvent.change(screen.getByLabelText(/^Имя/), { target: { value: 'Анна Петрова' } });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: 'anna@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Записаться' }));
+
+    await waitFor(() => {
+      expect(bookingsCreate).toHaveBeenCalledWith({
+        body: {
+          eventTypeId: 'intro-call',
+          startsAt: '2026-01-06T06:00:00.000Z',
+          guestName: 'Анна Петрова',
+          guestEmail: 'anna@example.com',
+        },
+      });
+    });
+  });
+
+  it('заменяет форму подтверждением после успешной записи', async () => {
+    renderBookEventPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
+    fireEvent.change(screen.getByLabelText(/^Имя/), { target: { value: 'Анна Петрова' } });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: 'anna@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Записаться' }));
+
+    expect(await screen.findByText('Вы записаны')).toBeDefined();
+    expect(screen.queryByLabelText('Имя')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Выбрать другое время' }).getAttribute('href')).toBe(
+      '/book',
+    );
+  });
+
+  it('показывает конфликт, обновляет слоты и сохраняет введённые данные', async () => {
+    vi.mocked(bookingsCreate).mockResolvedValue({
+      data: undefined,
+      error: { code: 'SLOT_TAKEN', message: 'Это время уже занято.' },
+    } as never);
+
+    renderBookEventPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: '09:00' }));
+    fireEvent.change(screen.getByLabelText(/^Имя/), { target: { value: 'Анна Петрова' } });
+    fireEvent.change(screen.getByLabelText(/^Email/), {
+      target: { value: 'anna@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Записаться' }));
+
+    expect(await screen.findByText('Это время уже занято')).toBeDefined();
+    expect((screen.getByLabelText(/^Имя/) as HTMLInputElement).value).toBe('Анна Петрова');
+    expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe('anna@example.com');
+
+    await waitFor(() => {
+      expect(eventTypesAvailability).toHaveBeenCalledTimes(2);
     });
   });
 });
