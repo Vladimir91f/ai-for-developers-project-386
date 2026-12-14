@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint",
     "knip": "knip --no-progress",
-    "test": "npm run generate && tsx --test test/health.test.ts"
+    "test": "npm run generate && tsx --test test/health.test.ts test/event-types.test.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.0",
