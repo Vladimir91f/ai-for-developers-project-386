@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 const adminSections = [
   { path: '/admin/event-types', label: 'Типы встреч' },
   { path: '/admin/schedule', label: 'Рабочее время' },
+  { path: '/admin/bookings', label: 'Предстоящие записи' },
 ];
 
 /** Вкладки админских разделов; открытый раздел определяется текущим путём. */

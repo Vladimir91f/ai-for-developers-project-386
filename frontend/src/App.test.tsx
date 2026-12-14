@@ -5,6 +5,8 @@ import App from './App';
 import { eventTypesList } from './api/generated';
 
 vi.mock('./api/generated', () => ({
+  adminBookingsCancel: vi.fn(),
+  adminBookingsList: vi.fn(),
   adminEventTypesCreate: vi.fn(),
   eventTypesList: vi.fn(),
 }));
