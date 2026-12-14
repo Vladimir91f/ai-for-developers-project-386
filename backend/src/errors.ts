@@ -38,18 +38,32 @@ type SchemaViolation = {
   params?: Record<string, unknown>;
 };
 
-/** Имя поля из пути Ajv: `/id` -> `id`, пустой путь -> `body`. */
+/** Имя поля из пути Ajv: `/intervals/0/weekday` -> `intervals[0].weekday`, пустой путь -> `body`. */
 function fieldOf(violation: SchemaViolation): string {
-  const path = (violation.instancePath ?? '').replace(/^\//, '');
+  const path = violation.instancePath ?? '';
 
   if (violation.keyword === 'required') {
     const missing = violation.params?.['missingProperty'];
     if (typeof missing === 'string') {
-      return path === '' ? missing : `${path}.${missing}`;
+      return path === '' ? missing : `${toFieldPath(path)}.${missing}`;
     }
   }
 
-  return path === '' ? 'body' : path;
+  return path === '' ? 'body' : toFieldPath(path);
+}
+
+/** Превращает JSON Pointer из Ajv в привычный путь поля с индексами массива. */
+function toFieldPath(path: string): string {
+  return path
+    .replace(/^\//, '')
+    .split('/')
+    .reduce((result, segment) => {
+      if (/^\d+$/.test(segment)) {
+        return `${result}[${segment}]`;
+      }
+
+      return result === '' ? segment : `${result}.${segment}`;
+    }, '');
 }
 
 /** Понятное гостю и владельцу объяснение вместо английского текста Ajv. */
@@ -69,6 +83,8 @@ function messageOf(violation: SchemaViolation): string {
       return `Значение должно быть не меньше ${String(limit)}.`;
     case 'maximum':
       return `Значение должно быть не больше ${String(limit)}.`;
+    case 'minItems':
+      return 'Нужен хотя бы один элемент.';
     case 'type':
       return 'Неверный тип значения.';
     default:

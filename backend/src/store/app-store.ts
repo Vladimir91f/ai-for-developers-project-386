@@ -1,14 +1,4 @@
-import type { EventType } from '../api/generated/types.gen';
-
-/** Рабочий интервал владельца в конкретный день недели. */
-type WorkingInterval = {
-  /** День недели: 1 — понедельник, 7 — воскресенье. */
-  weekday: number;
-  /** Начало интервала в формате `HH:mm`. */
-  startTime: string;
-  /** Конец интервала в формате `HH:mm`. */
-  endTime: string;
-};
+import type { EventType, WorkingInterval } from '../api/generated/types.gen';
 
 /** Профиль владельца календаря. В MVP он один и без аутентификации. */
 type OwnerProfile = {
