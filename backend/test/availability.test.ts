@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildApp } from '../src/app';
-import type { Booking } from '../src/store/app-store';
 
 /** Понедельник 5 января 2026, 09:00 в часовом поясе Europe/Moscow. */
 const mondayMorning = '2026-01-05T06:00:00.000Z';
@@ -22,12 +21,32 @@ type AvailabilityBody = {
 };
 
 /** Приложение с фиксированными часами и одним типом встречи на час. */
-async function buildAvailabilityApp(now = mondayMorning, bookings: Booking[] = []) {
-  const app = await buildApp({ logger: false, now: () => new Date(now), bookings });
+async function buildAvailabilityApp(now = mondayMorning) {
+  const app = await buildApp({ logger: false, now: () => new Date(now) });
 
   await app.inject({ method: 'POST', url: '/admin/event-types', payload: introCall });
 
   return app;
+}
+
+/** Создаёт запись через публичный API. */
+async function book(
+  app: Awaited<ReturnType<typeof buildApp>>,
+  eventTypeId: string,
+  startsAt: string,
+): Promise<number> {
+  const response = await app.inject({
+    method: 'POST',
+    url: '/bookings',
+    payload: {
+      eventTypeId,
+      startsAt,
+      guestName: 'Анна Петрова',
+      guestEmail: 'anna@example.com',
+    },
+  });
+
+  return response.statusCode;
 }
 
 /** Создаёт дополнительный тип встречи с другой длительностью. */
@@ -211,38 +230,23 @@ test('GET /event-types/{id}/availability учитывает несколько �
   ]);
 });
 
-test('GET /event-types/{id}/availability скрывает занятые слоты, но не отменённые записи', async (t) => {
-  const app = await buildAvailabilityApp(mondayMorning, [
-    {
-      id: 'first',
-      eventTypeId: 'intro-call',
-      startsAt: '2026-01-06T06:00:00.000Z',
-      endsAt: '2026-01-06T07:00:00.000Z',
-      status: 'active',
-    },
-    {
-      id: 'cancelled',
-      eventTypeId: 'intro-call',
-      startsAt: '2026-01-06T07:00:00.000Z',
-      endsAt: '2026-01-06T08:00:00.000Z',
-      status: 'cancelled',
-    },
-    {
-      id: 'other-type',
-      eventTypeId: 'another-type',
-      startsAt: '2026-01-06T10:00:00.000Z',
-      endsAt: '2026-01-06T11:00:00.000Z',
-      status: 'active',
-    },
-  ]);
+test('GET /event-types/{id}/availability скрывает занятые слоты любого типа', async (t) => {
+  const app = await buildAvailabilityApp();
   t.after(() => app.close());
+
+  await createEventType(app, { id: 'another-type', durationMinutes: 60 });
+
+  // Вторник, 09:00 по Москве: запись выбранного типа.
+  assert.equal(await book(app, 'intro-call', '2026-01-06T06:00:00.000Z'), 201);
+  // Вторник, 13:00 по Москве: запись другого типа тоже занимает время.
+  assert.equal(await book(app, 'another-type', '2026-01-06T10:00:00.000Z'), 201);
 
   const body = (
     await app.inject({ method: 'GET', url: '/event-types/intro-call/availability' })
   ).json() as AvailabilityBody;
 
-  // 09:00 занято активной записью; 10:00 начинается ровно в её конец и свободно.
-  // 10:00–11:00 отменено; 13:00 занято активной записью другого типа.
+  // 09:00 занято своей записью; 10:00 начинается ровно в её конец и свободно.
+  // 13:00 занято записью другого типа, поэтому в списке его нет.
   assert.deepEqual(slotStarts(body, '2026-01-06'), [
     '2026-01-06T07:00:00.000Z',
     '2026-01-06T08:00:00.000Z',
