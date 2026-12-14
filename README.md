@@ -8,6 +8,8 @@
 Учебный проект Хекслета: <https://ru.hexlet.io/programs/ai-for-developers>
 Как это должно работать: <https://files.hexlet.app/a/2ipc5m>
 
+**Демо:** <https://calendar-booking-production-1ce9d9e9.up.railway.app>
+
 ## Стек
 
 - **Контракт:** TypeSpec → OpenAPI 3.1
@@ -114,7 +116,11 @@ SPA-маршруты `/book/*` и `/admin/*`, не перехватывая JSON
 Code). Сервер — `https://mcp.railway.com`, вход через OAuth, токены и ключи в
 репозиторий не коммитятся.
 
-Публичная ссылка: <!-- URL будет добавлен после деплоя -->
+Публичная ссылка: <https://calendar-booking-production-1ce9d9e9.up.railway.app>.
+Сервис Railway: проект `calendar-booking`, автодеплой из `main` по `Dockerfile`.
+
+Данные хранятся в памяти контейнера и после перезапуска сервиса сбрасываются до
+сида (см. ограничения ниже).
 
 ## Ограничения MVP
 
