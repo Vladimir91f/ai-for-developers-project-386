@@ -172,9 +172,23 @@ model CreateBookingRequest {
   guestEmail: string;
 }
 
+/** Предстоящие записи владельца в его часовом поясе. */
+model BookingList {
+  /** Часовой пояс владельца, в котором владелец видит время записей. */
+  timezone: string;
+
+  /** Активные записи со стартом в будущем; порядок — по возрастанию начала. */
+  bookings: Booking[];
+}
+
 /** Path-параметр типа встречи. */
 model EventTypePath {
   @path eventTypeId: string;
+}
+
+/** Path-параметр записи. */
+model BookingPath {
+  @path bookingId: string;
 }
 
 @tag("Event types")
@@ -228,6 +242,13 @@ model EventTypeIdTaken extends ErrorBody {
   code: "EVENT_TYPE_ID_TAKEN";
 }
 
+/** Запись уже отменена раньше: повторная отмена не меняет состояние. */
+@error
+model BookingAlreadyCancelled extends ErrorBody {
+  @statusCode statusCode: 409;
+  code: "BOOKING_ALREADY_CANCELLED";
+}
+
 /** Выбранный слот пересекается с активной записью. */
 @error
 model SlotTaken extends ErrorBody {
@@ -279,4 +300,17 @@ interface AdminSchedule {
   @route("/admin/schedule")
   @put
   replace(@body body: ReplaceScheduleRequest): Schedule | ValidationError;
+}
+
+@tag("Admin")
+interface AdminBookings {
+  /** Предстоящие активные записи всех типов встреч, отсортированные по началу. */
+  @route("/admin/bookings")
+  @get
+  list(): BookingList;
+
+  /** Отменить запись: слот освобождается, запись исчезает из предстоящих. */
+  @route("/admin/bookings/{bookingId}/cancel")
+  @post
+  cancel(...BookingPath): Booking | NotFoundError | BookingAlreadyCancelled;
 }
