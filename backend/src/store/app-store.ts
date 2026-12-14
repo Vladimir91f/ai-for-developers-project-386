@@ -1,0 +1,46 @@
+import type { EventType } from '../api/generated/types.gen';
+
+/** Рабочий интервал владельца в конкретный день недели. */
+type WorkingInterval = {
+  /** День недели: 1 — понедельник, 7 — воскресенье. */
+  weekday: number;
+  /** Начало интервала в формате `HH:mm`. */
+  startTime: string;
+  /** Конец интервала в формате `HH:mm`. */
+  endTime: string;
+};
+
+/** Профиль владельца календаря. В MVP он один и без аутентификации. */
+type OwnerProfile = {
+  id: string;
+  name: string;
+  /** Часовой пояс отображения и расчёта слотов. */
+  timezone: string;
+};
+
+/** Состояние приложения в памяти процесса. */
+export type AppStore = {
+  owner: OwnerProfile;
+  /** Недельное рабочее время; интервалы повторяются каждую неделю. */
+  schedule: WorkingInterval[];
+  eventTypes: EventType[];
+};
+
+/** Расписание по умолчанию: Пн–Пт 09:00–18:00. */
+function defaultSchedule(): WorkingInterval[] {
+  return [1, 2, 3, 4, 5].map((weekday) => ({ weekday, startTime: '09:00', endTime: '18:00' }));
+}
+
+/**
+ * Создаёт хранилище на инстанс приложения.
+ *
+ * Типы встреч не сеются: владелец создаёт их сам. Рестарт очищает всё,
+ * кроме профиля и расписания, — осознанное ограничение MVP.
+ */
+export function createAppStore(): AppStore {
+  return {
+    owner: { id: 'owner', name: 'Владелец календаря', timezone: 'Europe/Moscow' },
+    schedule: defaultSchedule(),
+    eventTypes: [],
+  };
+}
