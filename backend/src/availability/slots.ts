@@ -6,6 +6,7 @@ import type {
   EventType,
   WorkingInterval,
 } from '../api/generated/types.gen';
+import { isSlotTaken } from '../booking-overlap';
 
 /** Длина окна записи в календарных днях. */
 const windowDays = 14;
@@ -126,22 +127,19 @@ function wallTimeToInstant(date: string, minutes: number, timeZone: string): Dat
   return new Date(naive - timeZoneOffsetMs(firstGuess, timeZone));
 }
 
-/** Запись занимает время, если полуинтервалы пересекаются; касание границ — нет. */
-function isTaken(startsAt: string, endsAt: string, bookings: readonly Booking[]): boolean {
-  return bookings.some(
-    (booking) =>
-      booking.status === 'active' && booking.startsAt < endsAt && startsAt < booking.endsAt,
-  );
-}
+/** Входные данные доступности: тип встречи, рабочее время, часы и записи. */
+export type AvailabilityInput = {
+  eventType: EventType;
+  schedule: readonly WorkingInterval[];
+  timezone: string;
+  now: Date;
+  bookings: readonly Booking[];
+};
 
 /** Свободные слоты одного дня: от начала интервала с шагом в длительность типа. */
 function slotsOfDay(
   date: string,
-  eventType: EventType,
-  schedule: readonly WorkingInterval[],
-  timeZone: string,
-  now: Date,
-  bookings: readonly Booking[],
+  { eventType, schedule, timezone, now, bookings }: AvailabilityInput,
 ): AvailabilitySlot[] {
   const duration = eventType.durationMinutes;
   const dayIntervals = schedule
@@ -156,7 +154,7 @@ function slotsOfDay(
 
     // Слот должен целиком помещаться в рабочий интервал.
     for (let start = intervalStart; start + duration <= intervalEnd; start += duration) {
-      const instant = wallTimeToInstant(date, start, timeZone);
+      const instant = wallTimeToInstant(date, start, timezone);
 
       // Прошедшие старты и старт ровно «сейчас» не предлагаются.
       if (instant.getTime() <= now.getTime()) {
@@ -166,7 +164,7 @@ function slotsOfDay(
       const startsAt = instant.toISOString();
       const endsAt = new Date(instant.getTime() + duration * 60_000).toISOString();
 
-      if (!isTaken(startsAt, endsAt, bookings)) {
+      if (!isSlotTaken(bookings, startsAt, endsAt)) {
         slots.push({ startsAt, endsAt });
       }
     }
@@ -175,36 +173,19 @@ function slotsOfDay(
   return slots;
 }
 
-export type AvailabilityInput = {
-  eventType: EventType;
-  schedule: readonly WorkingInterval[];
-  timezone: string;
-  now: Date;
-  bookings: readonly Booking[];
-};
-
 /**
  * Доступность типа встречи на 14 календарных дней, начиная с сегодняшнего дня
  * в часовом поясе владельца. Нерабочие дни остаются в окне с пустым списком.
  */
-export function buildAvailability({
-  eventType,
-  schedule,
-  timezone,
-  now,
-  bookings,
-}: AvailabilityInput): Availability {
-  const today = localDate(now, timezone);
+export function buildAvailability(input: AvailabilityInput): Availability {
+  const today = localDate(input.now, input.timezone);
   const days: AvailabilityDay[] = [];
 
   for (let offset = 0; offset < windowDays; offset += 1) {
     const date = addDays(today, offset);
 
-    days.push({
-      date,
-      slots: slotsOfDay(date, eventType, schedule, timezone, now, bookings),
-    });
+    days.push({ date, slots: slotsOfDay(date, input) });
   }
 
-  return { timezone, days };
+  return { timezone: input.timezone, days };
 }

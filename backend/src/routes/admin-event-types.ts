@@ -38,6 +38,21 @@ function durationValidationError(eventType: {
  */
 export function adminEventTypesRoutes(store: AppStore): FastifyPluginAsync {
   return async (app) => {
+    app.get(
+      '/admin/event-types',
+      {
+        schema: {
+          tags: ['Admin'],
+          summary: 'Список типов встреч для владельца',
+          description: 'Все типы встреч владельца в админском разделе.',
+          response: {
+            200: { type: 'array', items: EventTypeSchema },
+          },
+        },
+      },
+      async (): Promise<EventType[]> => store.eventTypes,
+    );
+
     app.post(
       '/admin/event-types',
       {

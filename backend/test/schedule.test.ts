@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildApp } from '../src/app';
 
-/** Расписание по умолчанию: Пн–Пт 09:00–18:00 в поясе владельца. */
+/** Рабочее время по умолчанию: Пн–Пт 09:00–18:00 в поясе владельца. */
 const defaultSchedule = {
   timezone: 'Europe/Moscow',
   intervals: [1, 2, 3, 4, 5].map((weekday) => ({
@@ -22,7 +22,7 @@ test('GET /admin/schedule отдаёт сид Пн–Пт 09:00–18:00 в по�
   assert.deepEqual(response.json(), defaultSchedule);
 });
 
-test('PUT /admin/schedule заменяет расписание целиком', async (t) => {
+test('PUT /admin/schedule заменяет рабочее время целиком', async (t) => {
   const app = await buildApp({ logger: false });
   t.after(() => app.close());
 
@@ -74,7 +74,7 @@ test('PUT /admin/schedule отклоняет интервал, где начал
 
   const read = await app.inject({ method: 'GET', url: '/admin/schedule' });
 
-  assert.deepEqual(read.json(), defaultSchedule, 'невалидная замена не меняет расписание');
+  assert.deepEqual(read.json(), defaultSchedule, 'невалидная замена не меняет рабочее время');
 });
 
 test('PUT /admin/schedule запрещает пересечения внутри одного дня, но разрешает касание границ', async (t) => {
@@ -117,7 +117,7 @@ test('PUT /admin/schedule запрещает пересечения внутри
   assert.deepEqual(accepted.json(), { timezone: 'Europe/Moscow', intervals: touching });
 });
 
-test('PUT /admin/schedule отклоняет пустое расписание', async (t) => {
+test('PUT /admin/schedule отклоняет пустое рабочее время', async (t) => {
   const app = await buildApp({ logger: false });
   t.after(() => app.close());
 
@@ -148,6 +148,29 @@ test('PUT /admin/schedule принимает границы суток 00:00 и 
 
   assert.equal(response.statusCode, 200);
   assert.deepEqual(response.json(), { timezone: 'Europe/Moscow', intervals });
+});
+
+test('PUT /admin/schedule объясняет формат времени рядом с полем', async (t) => {
+  const app = await buildApp({ logger: false });
+  t.after(() => app.close());
+
+  const response = await app.inject({
+    method: 'PUT',
+    url: '/admin/schedule',
+    payload: { intervals: [{ weekday: 1, startTime: '24:00', endTime: '18:00' }] },
+  });
+
+  assert.equal(response.statusCode, 400);
+
+  const body = response.json() as {
+    code: string;
+    details?: { field: string; message: string }[];
+  };
+  assert.equal(body.code, 'VALIDATION_ERROR');
+
+  const detail = body.details?.find((candidate) => candidate.field === 'intervals[0].startTime');
+
+  assert.equal(detail?.message, 'Время в формате HH:mm.');
 });
 
 test('PUT /admin/schedule отклоняет неверный день или формат времени', async (t) => {
@@ -198,4 +221,80 @@ test('PUT /admin/schedule отклоняет неверный день или ф
       `${testCase.name}: ожидалась деталь по полю ${testCase.field}`,
     );
   }
+});
+
+test('изменение рабочего времени не ломает существующие записи и не освобождает слот', async (t) => {
+  const app = await buildApp({ logger: false, now: () => new Date('2026-01-05T06:00:00.000Z') });
+  t.after(() => app.close());
+
+  await app.inject({
+    method: 'POST',
+    url: '/admin/event-types',
+    payload: {
+      id: 'intro-call',
+      title: 'Знакомство',
+      description: 'Короткий созвон, чтобы обсудить задачу.',
+      durationMinutes: 60,
+    },
+  });
+
+  const startsAt = '2026-01-06T06:00:00.000Z';
+
+  const created = await app.inject({
+    method: 'POST',
+    url: '/bookings',
+    payload: {
+      eventTypeId: 'intro-call',
+      startsAt,
+      guestName: 'Анна Петрова',
+      guestEmail: 'anna@example.com',
+    },
+  });
+
+  assert.equal(created.statusCode, 201);
+
+  const replaced = await app.inject({
+    method: 'PUT',
+    url: '/admin/schedule',
+    payload: { intervals: [{ weekday: 2, startTime: '09:00', endTime: '12:00' }] },
+  });
+
+  assert.equal(replaced.statusCode, 200);
+
+  const bookings = await app.inject({ method: 'GET', url: '/admin/bookings' });
+  const list = bookings.json() as { bookings: { startsAt: string; status: string }[] };
+
+  assert.deepEqual(
+    list.bookings.map((booking) => ({ startsAt: booking.startsAt, status: booking.status })),
+    [{ startsAt, status: 'active' }],
+  );
+
+  const availability = await app.inject({
+    method: 'GET',
+    url: '/event-types/intro-call/availability',
+  });
+  const body = availability.json() as {
+    days: { date: string; slots: { startsAt: string }[] }[];
+  };
+  const tuesday = body.days.find((day) => day.date === '2026-01-06');
+
+  assert.deepEqual(
+    tuesday?.slots.map((slot) => slot.startsAt),
+    ['2026-01-06T07:00:00.000Z', '2026-01-06T08:00:00.000Z'],
+    'занятый слот не предлагается, остальные слоты дня остаются',
+  );
+
+  const conflict = await app.inject({
+    method: 'POST',
+    url: '/bookings',
+    payload: {
+      eventTypeId: 'intro-call',
+      startsAt,
+      guestName: 'Иван Петров',
+      guestEmail: 'ivan@example.com',
+    },
+  });
+
+  assert.equal(conflict.statusCode, 409);
+  assert.equal((conflict.json() as { code: string }).code, 'SLOT_TAKEN');
 });

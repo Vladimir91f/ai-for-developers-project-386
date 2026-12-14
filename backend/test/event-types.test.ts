@@ -37,6 +37,29 @@ test('POST /admin/event-types создаёт тип встречи и публи
   assert.deepEqual(list.json(), [eventType]);
 });
 
+test('GET /admin/event-types отдаёт типы встреч владельцу', async (t) => {
+  const app = await buildApp({ logger: false });
+  t.after(() => app.close());
+
+  const empty = await app.inject({ method: 'GET', url: '/admin/event-types' });
+
+  assert.equal(empty.statusCode, 200);
+  assert.deepEqual(empty.json(), []);
+
+  const eventType = {
+    id: 'intro-call',
+    title: 'Знакомство',
+    description: 'Короткий созвон, чтобы обсудить задачу.',
+    durationMinutes: 30,
+  };
+
+  await app.inject({ method: 'POST', url: '/admin/event-types', payload: eventType });
+
+  const list = await app.inject({ method: 'GET', url: '/admin/event-types' });
+
+  assert.deepEqual(list.json(), [eventType]);
+});
+
 test('POST /admin/event-types с занятым id отвечает 409 EVENT_TYPE_ID_TAKEN', async (t) => {
   const app = await buildApp({ logger: false });
   t.after(() => app.close());

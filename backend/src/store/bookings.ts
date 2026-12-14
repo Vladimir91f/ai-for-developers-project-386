@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Booking, CreateBookingRequest, EventType } from '../api/generated/types.gen';
 import { buildAvailability } from '../availability/slots';
+import { isSlotTaken } from '../booking-overlap';
 import type { AppStore } from './app-store';
 
 /** Итог попытки создать запись. */
@@ -14,11 +15,6 @@ export type CancelBookingResult =
   | { outcome: 'cancelled'; booking: Booking }
   | { outcome: 'not-found' }
   | { outcome: 'already-cancelled' };
-
-/** Полуинтервалы [startsAt, endsAt) пересекаются; касание границ — не пересечение. */
-function overlaps(booking: Booking, startsAt: string, endsAt: string): boolean {
-  return booking.status === 'active' && booking.startsAt < endsAt && startsAt < booking.endsAt;
-}
 
 /**
  * Создаёт запись, если запрошенный старт совпадает с доступным слотом, а время
@@ -52,7 +48,7 @@ export function createBooking(
   }
 
   // Критический участок: проверка и вставка синхронны, без `await` между ними.
-  if (store.bookings.some((booking) => overlaps(booking, slot.startsAt, slot.endsAt))) {
+  if (isSlotTaken(store.bookings, slot.startsAt, slot.endsAt)) {
     return { outcome: 'slot-taken' };
   }
 
