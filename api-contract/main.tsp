@@ -80,12 +80,49 @@ model ReplaceScheduleRequest {
   intervals: WorkingInterval[];
 }
 
+/** Свободный слот записи в часовом поясе владельца. */
+model AvailabilitySlot {
+  /** Момент начала слота в UTC. */
+  startsAt: utcDateTime;
+
+  /** Момент окончания слота в UTC: начало плюс длительность типа встречи. */
+  endsAt: utcDateTime;
+}
+
+/** Один день окна записи с его свободными слотами. */
+model AvailabilityDay {
+  /** Календарная дата в часовом поясе владельца. */
+  date: plainDate;
+
+  /** Свободные слоты дня; пустой список означает, что записаться нельзя. */
+  slots: AvailabilitySlot[];
+}
+
+/** Доступность типа встречи на 14 календарных дней. */
+model Availability {
+  /** Часовой пояс владельца, в котором заданы даты и время. */
+  timezone: string;
+
+  /** Дни окна записи, начиная с сегодняшнего дня в часовом поясе владельца. */
+  days: AvailabilityDay[];
+}
+
+/** Path-параметр типа встречи. */
+model EventTypePath {
+  @path eventTypeId: string;
+}
+
 @tag("Event types")
 interface EventTypes {
   /** Список типов встреч, опубликованных владельцем. */
   @route("/event-types")
   @get
   list(): EventType[];
+
+  /** Свободные слоты типа встречи на ближайшие 14 календарных дней. */
+  @route("/event-types/{eventTypeId}/availability")
+  @get
+  availability(...EventTypePath): Availability | NotFoundError;
 }
 
 /** Общая форма тела ошибки API. */
@@ -95,6 +132,13 @@ model ErrorBody {
 
   /** Понятное человеку сообщение. */
   message: string;
+}
+
+/** Запрошенный объект не найден. */
+@error
+model NotFoundError extends ErrorBody {
+  @statusCode statusCode: 404;
+  code: "NOT_FOUND";
 }
 
 /** Тип встречи с таким идентификатором уже существует. */
