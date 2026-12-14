@@ -185,7 +185,7 @@ export function BookEventPage() {
               </Text>
             </Stack>
 
-            <Group gap="xs" wrap="nowrap" style={{ overflowX: 'auto' }}>
+            <Group gap="xs" wrap="wrap">
               {state.availability.days.map((day) => (
                 <Button
                   key={day.date}
