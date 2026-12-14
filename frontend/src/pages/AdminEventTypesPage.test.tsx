@@ -4,21 +4,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   adminEventTypesCreate,
+  adminEventTypesList,
   adminEventTypesRemove,
   adminEventTypesUpdate,
-  eventTypesList,
 } from '../api/generated';
 import { AdminEventTypesPage } from './AdminEventTypesPage';
 
 vi.mock('../api/generated', () => ({
-  eventTypesList: vi.fn(),
+  adminEventTypesList: vi.fn(),
   adminEventTypesCreate: vi.fn(),
   adminEventTypesUpdate: vi.fn(),
   adminEventTypesRemove: vi.fn(),
 }));
 
 beforeEach(() => {
-  vi.mocked(eventTypesList).mockReset();
+  vi.mocked(adminEventTypesList).mockReset();
   vi.mocked(adminEventTypesCreate).mockReset();
   vi.mocked(adminEventTypesUpdate).mockReset();
   vi.mocked(adminEventTypesRemove).mockReset();
@@ -52,7 +52,7 @@ async function fillForm(dialog: ReturnType<typeof within>): Promise<void> {
 
 describe('AdminEventTypesPage', () => {
   it('показывает пустое состояние, когда типов встреч нет', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
 
     renderAdminPage();
 
@@ -61,7 +61,10 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('показывает созданные типы встреч', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: [introCall],
+      error: undefined,
+    } as never);
 
     renderAdminPage();
 
@@ -71,7 +74,7 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('создаёт тип встречи из формы и обновляет список', async () => {
-    vi.mocked(eventTypesList)
+    vi.mocked(adminEventTypesList)
       .mockResolvedValueOnce({ data: [], error: undefined } as never)
       .mockResolvedValueOnce({ data: [introCall], error: undefined } as never);
     vi.mocked(adminEventTypesCreate).mockResolvedValue({
@@ -98,7 +101,7 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('показывает ошибку валидации и оставляет форму открытой', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
     vi.mocked(adminEventTypesCreate).mockResolvedValue({
       data: undefined,
       error: {
@@ -125,7 +128,7 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('показывает конфликт идентификатора отдельным сообщением', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({ data: [], error: undefined } as never);
     vi.mocked(adminEventTypesCreate).mockResolvedValue({
       data: undefined,
       error: { code: 'EVENT_TYPE_ID_TAKEN', message: 'Тип встречи «intro-call» уже существует.' },
@@ -148,7 +151,7 @@ describe('AdminEventTypesPage', () => {
   it('открывает форму редактирования с заполненными полями и неизменяемым идентификатором', async () => {
     const updated = { ...introCall, title: 'Новое знакомство', durationMinutes: 60 };
 
-    vi.mocked(eventTypesList)
+    vi.mocked(adminEventTypesList)
       .mockResolvedValueOnce({ data: [introCall], error: undefined } as never)
       .mockResolvedValueOnce({ data: [updated], error: undefined } as never);
     vi.mocked(adminEventTypesUpdate).mockResolvedValue({
@@ -191,7 +194,10 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('показывает ошибку валидации при редактировании и оставляет форму открытой', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: [introCall],
+      error: undefined,
+    } as never);
     vi.mocked(adminEventTypesUpdate).mockResolvedValue({
       data: undefined,
       error: {
@@ -218,7 +224,7 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('удаляет тип встречи только после подтверждения', async () => {
-    vi.mocked(eventTypesList)
+    vi.mocked(adminEventTypesList)
       .mockResolvedValueOnce({ data: [introCall], error: undefined } as never)
       .mockResolvedValueOnce({ data: [], error: undefined } as never);
     vi.mocked(adminEventTypesRemove).mockResolvedValue({
@@ -245,7 +251,10 @@ describe('AdminEventTypesPage', () => {
   });
 
   it('не удаляет тип встречи, если подтверждение отменено', async () => {
-    vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
+    vi.mocked(adminEventTypesList).mockResolvedValue({
+      data: [introCall],
+      error: undefined,
+    } as never);
 
     renderAdminPage();
 

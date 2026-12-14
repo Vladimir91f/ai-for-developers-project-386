@@ -65,7 +65,7 @@ describe('AdminBookingsPage', () => {
 
     renderBookingsPage();
 
-    expect(await screen.findByText('Предстоящих встреч нет')).toBeDefined();
+    expect(await screen.findByText('Предстоящих записей нет')).toBeDefined();
     expect(screen.getByRole('heading', { level: 1, name: 'Предстоящие записи' })).toBeDefined();
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -120,7 +120,7 @@ describe('AdminBookingsPage', () => {
       expect(adminBookingsCancel).toHaveBeenCalledWith({ path: { bookingId: 'booking-1' } });
     });
 
-    expect(await screen.findByText('Предстоящих встреч нет')).toBeDefined();
+    expect(await screen.findByText('Предстоящих записей нет')).toBeDefined();
   });
 
   it('закрывает подтверждение без отмены записи', async () => {
@@ -163,6 +163,6 @@ describe('AdminBookingsPage', () => {
 
     expect(await screen.findByText('Не удалось отменить запись')).toBeDefined();
     expect(screen.getByText('Запись уже отменена. Слот свободен для нового гостя.')).toBeDefined();
-    expect(await screen.findByText('Предстоящих встреч нет')).toBeDefined();
+    expect(await screen.findByText('Предстоящих записей нет')).toBeDefined();
   });
 });

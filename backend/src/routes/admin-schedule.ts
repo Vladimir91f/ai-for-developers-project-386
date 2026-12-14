@@ -11,7 +11,7 @@ import { toFieldValidationError, validationErrorSchema } from '../errors';
 import type { AppStore } from '../store/app-store';
 
 /**
- * JSON-схемы расписания для Fastify.
+ * JSON-схемы рабочего времени для Fastify.
  *
  * Сгенерированные `ScheduleSchema` и `ReplaceScheduleRequestSchema` ссылаются на
  * `WorkingInterval` через `$ref`, а сериализатор Fastify не разрешает такие
@@ -35,7 +35,7 @@ const replaceScheduleRequestSchema = {
   },
 } as const;
 
-/** Текущее расписание владельца: часовой пояс и недельные интервалы. */
+/** Текущее рабочее время владельца: часовой пояс и недельные интервалы. */
 function currentSchedule(store: AppStore): Schedule {
   return {
     timezone: store.owner.timezone,
@@ -44,7 +44,7 @@ function currentSchedule(store: AppStore): Schedule {
 }
 
 /**
- * Смысловые проверки расписания, которые не выражаются JSON Schema:
+ * Смысловые проверки рабочего времени, которые не выражаются JSON Schema:
  * начало раньше конца и отсутствие пересечений внутри одного дня.
  */
 function scheduleViolations(intervals: readonly WorkingInterval[]): FieldViolation[] {
@@ -123,7 +123,7 @@ export function adminScheduleRoutes(store: AppStore): FastifyPluginAsync {
         schema: {
           tags: ['Admin'],
           summary: 'Заменить недельное рабочее время',
-          description: 'Заменяет расписание целиком после проверки интервалов.',
+          description: 'Заменяет рабочее время целиком после проверки интервалов.',
           body: replaceScheduleRequestSchema,
           response: {
             200: scheduleSchema,
@@ -140,7 +140,7 @@ export function adminScheduleRoutes(store: AppStore): FastifyPluginAsync {
           return reply.code(400).send(error);
         }
 
-        // Замена целиком и без `await`: гости видят либо старое, либо новое расписание.
+        // Замена целиком и без `await`: гости видят либо старое, либо новое рабочее время.
         store.schedule = body.intervals;
 
         return reply.code(200).send(currentSchedule(store));

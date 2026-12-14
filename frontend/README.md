@@ -32,8 +32,8 @@ npm run lint           # oxlint
 
 Скопируйте `.env.example` в `.env` и при необходимости измените:
 
-- `BACKEND_ORIGIN` — куда Vite проксирует `/ping`, `/event-types` и `/admin` в dev
-  (по умолчанию `http://localhost:3000`).
+- `BACKEND_ORIGIN` — куда Vite проксирует `/ping`, `/event-types`, `/bookings` и
+  `/admin` в dev (по умолчанию `http://localhost:3000`).
 
 ## Структура
 

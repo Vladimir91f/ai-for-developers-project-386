@@ -96,7 +96,7 @@ model Schedule {
   intervals: WorkingInterval[];
 }
 
-/** Новое недельное рабочее время; заменяет текущее расписание целиком. */
+/** Новое недельное рабочее время; заменяет текущее целиком. */
 model ReplaceScheduleRequest {
   /** Новый набор интервалов; пустой список запрещён. */
   @minItems(1)
@@ -298,6 +298,20 @@ model ValidationError extends ErrorBody {
   details?: FieldViolation[];
 }
 
+/** Тело запроса не удалось разобрать как JSON. */
+@error
+model InvalidJsonError extends ErrorBody {
+  @statusCode statusCode: 400;
+  code: "INVALID_JSON";
+}
+
+/** Непредвиденная ошибка сервера без деталей исключения. */
+@error
+model InternalError extends ErrorBody {
+  @statusCode statusCode: 500;
+  code: "INTERNAL_ERROR";
+}
+
 /** Path-параметр типа встречи в админских операциях. */
 model AdminEventTypePath {
   /** Идентификатор типа встречи; изменить его нельзя. */
@@ -306,6 +320,11 @@ model AdminEventTypePath {
 
 @tag("Admin")
 interface AdminEventTypes {
+  /** Список всех типов встреч для админского раздела. */
+  @route("/admin/event-types")
+  @get
+  list(): EventType[];
+
   /** Создать тип встречи. */
   @route("/admin/event-types")
   @post

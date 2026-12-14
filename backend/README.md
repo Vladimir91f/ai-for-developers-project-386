@@ -46,7 +46,12 @@ npm test               # тесты через node:test + tsx
 src/
   api/generated/         # типы и JSON Schema из OpenAPI — не редактируется, в git не коммитится
   availability/slots.ts  # окно 14 дней и сетка свободных слотов
+  booking-overlap.ts     # единый предикат занятости полуинтервала для слотов и записи
+  booking-schema.ts      # JSON-схема Booking для сериализации Fastify
+  errors.ts              # схемы ошибок и обработчик единого тела ошибки
   store/                 # состояние в памяти: профиль, рабочее время, записи
+    app-store.ts         # создание хранилища и сид рабочего времени
+    bookings.ts          # создание, список предстоящих и отмена записей
   routes/                # HTTP-маршруты: health, публичные и админские
   app.ts                 # сборка приложения Fastify (buildApp)
   config.ts              # переменные окружения

@@ -14,34 +14,13 @@ import type { FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Availability, AvailabilityDay, Booking, EventType } from '../api/generated';
 import { bookingsCreate, eventTypesAvailability, eventTypesList } from '../api/generated';
+import { formatDayLabel, formatTime } from '../formatting/time';
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'not-found' }
   | { status: 'failed' }
   | { status: 'ready'; eventType: EventType; availability: Availability };
-
-const dayFormatter = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-  weekday: 'short',
-});
-
-/** Подпись дня: дата уже календарная в поясе владельца, её не надо пересчитывать. */
-function formatDayLabel(date: string): string {
-  return dayFormatter.format(new Date(`${date}T00:00:00.000Z`));
-}
-
-/** Время слота в часовом поясе владельца. */
-function formatSlotTime(instant: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('ru-RU', {
-    hour: '2-digit',
-    hourCycle: 'h23',
-    minute: '2-digit',
-    timeZone,
-  }).format(new Date(instant));
-}
 
 /** День, который открывается первым: ближайший со слотами, иначе первый в окне. */
 function initialDate(days: readonly AvailabilityDay[]): string | undefined {
@@ -230,7 +209,7 @@ export function BookEventPage() {
                     variant={slot.startsAt === selectedSlot ? 'filled' : 'light'}
                     onClick={() => setSelectedSlot(slot.startsAt)}
                   >
-                    {formatSlotTime(slot.startsAt, state.availability.timezone)}
+                    {formatTime(slot.startsAt, state.availability.timezone)}
                   </Button>
                 ))}
               </Group>
@@ -243,7 +222,7 @@ export function BookEventPage() {
                 <Stack gap="sm">
                   <Text>
                     {confirmed.eventTypeTitle},{' '}
-                    {formatSlotTime(confirmed.startsAt, state.availability.timezone)}
+                    {formatTime(confirmed.startsAt, state.availability.timezone)}
                   </Text>
                   <Button component={Link} to="/book" variant="light" w="fit-content">
                     Выбрать другое время

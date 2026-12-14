@@ -23,8 +23,9 @@
   `npx tsx --test test/health.test.ts` из `backend/`. Фронтенд проверяется
   Vitest (`npm --prefix frontend test`), файлы `*.test.tsx` находятся рядом
   с кодом.
-- Vite проксирует `/ping`, `/event-types` и `/admin`; новый префикс эндпоинта
-  требует записи в `frontend/vite.config.ts` — SDK ходит на тот же origin.
+- Vite проксирует `/ping`, `/event-types`, `/bookings` и `/admin`; новый префикс
+  эндпоинта требует записи в `frontend/vite.config.ts` — SDK ходит на тот же
+  origin.
 - `mise run imports` падает на циклы, неподключённые файлы, devDeps в прод-коде
   и импорты между `frontend` и `backend`.
 - Фронтенд: `verbatimModuleSyntax` и `erasableSyntaxOnly` — типы через

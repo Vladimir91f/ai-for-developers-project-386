@@ -11,81 +11,20 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Booking } from '../api/generated';
 import { adminBookingsCancel, adminBookingsList } from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
-
-type LoadState =
-  | { status: 'loading' }
-  | { status: 'ready'; timezone: string; bookings: Booking[] }
-  | { status: 'failed' };
-
-/** Время записи в часовом поясе владельца: день недели, дата и часы. */
-function formatBookingTime(instant: string, timezone: string): string {
-  const moment = new Date(instant);
-  const date = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    timeZone: timezone,
-    weekday: 'short',
-  }).format(moment);
-  const time = new Intl.DateTimeFormat('ru-RU', {
-    hour: '2-digit',
-    hourCycle: 'h23',
-    minute: '2-digit',
-    timeZone: timezone,
-  }).format(moment);
-
-  return `${date}, ${time}`;
-}
+import { formatDayAndTime } from '../formatting/time';
+import { useLoad } from '../hooks/useLoad';
 
 /** Админский экран предстоящих записей: список всех типов и отмена с подтверждением. */
 export function AdminBookingsPage() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const loadBookings = useCallback(async () => adminBookingsList(), []);
+  const { state, reload } = useLoad(loadBookings);
   const [pending, setPending] = useState<Booking>();
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
-
-  const showBookings = useCallback(
-    (list: { timezone: string; bookings: Booking[] } | undefined) => {
-      setState(
-        list
-          ? { status: 'ready', timezone: list.timezone, bookings: list.bookings }
-          : { status: 'failed' },
-      );
-    },
-    [],
-  );
-
-  const reload = useCallback(async (): Promise<void> => {
-    try {
-      const { data } = await adminBookingsList();
-      showBookings(data);
-    } catch {
-      showBookings(undefined);
-    }
-  }, [showBookings]);
-
-  useEffect(() => {
-    let active = true;
-
-    adminBookingsList()
-      .then(({ data }) => {
-        if (active) {
-          showBookings(data);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          showBookings(undefined);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [showBookings]);
 
   const openConfirmation = (booking: Booking): void => {
     setCancelError(null);
@@ -141,7 +80,7 @@ export function AdminBookingsPage() {
 
         {state.status === 'loading' ? <Loader data-testid="admin-bookings-loader" /> : null}
 
-        {state.status === 'failed' ? (
+        {state.status === 'error' ? (
           <Alert color="red" title="Не удалось загрузить предстоящие записи">
             Обновите страницу и попробуйте ещё раз.
           </Alert>
@@ -153,13 +92,13 @@ export function AdminBookingsPage() {
           </Alert>
         ) : null}
 
-        {state.status === 'ready' && state.bookings.length === 0 ? (
+        {state.status === 'ready' && state.data.bookings.length === 0 ? (
           <Card withBorder padding="lg" radius="md">
-            <Text c="dimmed">Предстоящих встреч нет</Text>
+            <Text c="dimmed">Предстоящих записей нет</Text>
           </Card>
         ) : null}
 
-        {state.status === 'ready' && state.bookings.length > 0 ? (
+        {state.status === 'ready' && state.data.bookings.length > 0 ? (
           <Table striped withTableBorder>
             <Table.Thead>
               <Table.Tr>
@@ -172,12 +111,12 @@ export function AdminBookingsPage() {
             </Table.Thead>
 
             <Table.Tbody>
-              {state.bookings.map((booking) => (
+              {state.data.bookings.map((booking) => (
                 <Table.Tr key={booking.id}>
                   <Table.Td>{booking.guestName}</Table.Td>
                   <Table.Td>{booking.guestEmail}</Table.Td>
                   <Table.Td>{booking.eventTypeTitle}</Table.Td>
-                  <Table.Td>{formatBookingTime(booking.startsAt, state.timezone)}</Table.Td>
+                  <Table.Td>{formatDayAndTime(booking.startsAt, state.data.timezone)}</Table.Td>
                   <Table.Td>
                     <Button
                       variant="subtle"
@@ -205,7 +144,7 @@ export function AdminBookingsPage() {
           <Stack gap="md">
             <Text>
               Запись «{pending.eventTypeTitle}» гостя {pending.guestName} на{' '}
-              {formatBookingTime(pending.startsAt, state.timezone)} будет отменена. Слот снова
+              {formatDayAndTime(pending.startsAt, state.data.timezone)} будет отменена. Слот снова
               станет свободным.
             </Text>
 

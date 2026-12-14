@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/ping': backendOrigin,
         '/event-types': backendOrigin,
+        '/bookings': backendOrigin,
         '/admin': backendOrigin,
       },
     },

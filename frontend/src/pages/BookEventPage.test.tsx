@@ -189,6 +189,11 @@ describe('BookEventPage', () => {
     expect((screen.getByLabelText(/^Имя/) as HTMLInputElement).value).toBe('Анна Петрова');
     expect((screen.getByLabelText(/^Email/) as HTMLInputElement).value).toBe('anna@example.com');
 
+    // Выбранный слот сброшен: его мог занять другой гость, поэтому кнопка неактивна.
+    expect((screen.getByRole('button', { name: 'Записаться' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+
     await waitFor(() => {
       expect(eventTypesAvailability).toHaveBeenCalledTimes(2);
     });

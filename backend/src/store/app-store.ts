@@ -25,7 +25,7 @@ export type CreateAppStoreOptions = {
   now?: () => Date;
 };
 
-/** Расписание по умолчанию: Пн–Пт 09:00–18:00. */
+/** Рабочее время по умолчанию: Пн–Пт 09:00–18:00. */
 function defaultSchedule(): WorkingInterval[] {
   return [1, 2, 3, 4, 5].map((weekday) => ({ weekday, startTime: '09:00', endTime: '18:00' }));
 }
@@ -34,7 +34,7 @@ function defaultSchedule(): WorkingInterval[] {
  * Создаёт хранилище на инстанс приложения.
  *
  * Типы встреч не сеются: владелец создаёт их сам. Рестарт очищает всё,
- * кроме профиля и расписания, — осознанное ограничение MVP.
+ * кроме профиля и рабочего времени, — осознанное ограничение MVP.
  */
 export function createAppStore({ now = () => new Date() }: CreateAppStoreOptions = {}): AppStore {
   return {

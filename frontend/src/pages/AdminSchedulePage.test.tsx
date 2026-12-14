@@ -34,7 +34,7 @@ function renderSchedulePage() {
 }
 
 describe('AdminSchedulePage', () => {
-  it('показывает сохранённое расписание и часовой пояс', async () => {
+  it('показывает сохранённое рабочее время и часовой пояс', async () => {
     vi.mocked(adminScheduleRead).mockResolvedValue({
       data: weekdaySchedule,
       error: undefined,
@@ -76,7 +76,7 @@ describe('AdminSchedulePage', () => {
     expect(starts.map((input) => input.value)).toEqual(['09:00', '09:00']);
   });
 
-  it('сохраняет расписание целиком и показывает подтверждение', async () => {
+  it('сохраняет рабочее время целиком и показывает подтверждение', async () => {
     const savedSchedule = {
       timezone: 'Europe/Moscow',
       intervals: [
@@ -117,7 +117,7 @@ describe('AdminSchedulePage', () => {
       });
     });
 
-    expect(await screen.findByText('Расписание сохранено')).toBeDefined();
+    expect(await screen.findByText('Рабочее время сохранено')).toBeDefined();
   });
 
   it('показывает ошибку валидации рядом с полем и сохраняет введённые данные', async () => {
@@ -151,6 +151,6 @@ describe('AdminSchedulePage', () => {
     expect(await screen.findByText('Конец интервала должен быть позже начала.')).toBeDefined();
     expect((screen.getByLabelText('Начало') as HTMLInputElement).value).toBe('18:00');
     expect((screen.getByLabelText('Конец') as HTMLInputElement).value).toBe('09:00');
-    expect(screen.queryByText('Расписание сохранено')).toBeNull();
+    expect(screen.queryByText('Рабочее время сохранено')).toBeNull();
   });
 });
