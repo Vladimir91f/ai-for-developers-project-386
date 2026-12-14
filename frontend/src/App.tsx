@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import classes from './App.module.css';
 import { CalendarIcon } from './components/CalendarIcon';
 import { AdminEventTypesPage } from './pages/AdminEventTypesPage';
+import { AdminSchedulePage } from './pages/AdminSchedulePage';
 import { BookPage } from './pages/BookPage';
 import { HomePage } from './pages/HomePage';
 import { PlaceholderPage } from './pages/PlaceholderPage';
@@ -54,6 +55,7 @@ export default function App() {
               element={<PlaceholderPage title="Запись на встречу" />}
             />
             <Route path="/admin/event-types" element={<AdminEventTypesPage />} />
+            <Route path="/admin/schedule" element={<AdminSchedulePage />} />
           </Routes>
         </AppShell.Main>
       </AppShell>
