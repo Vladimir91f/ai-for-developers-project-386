@@ -2,17 +2,26 @@ import { MantineProvider } from '@mantine/core';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { adminEventTypesCreate, eventTypesList } from '../api/generated';
+import {
+  adminEventTypesCreate,
+  adminEventTypesRemove,
+  adminEventTypesUpdate,
+  eventTypesList,
+} from '../api/generated';
 import { AdminEventTypesPage } from './AdminEventTypesPage';
 
 vi.mock('../api/generated', () => ({
   eventTypesList: vi.fn(),
   adminEventTypesCreate: vi.fn(),
+  adminEventTypesUpdate: vi.fn(),
+  adminEventTypesRemove: vi.fn(),
 }));
 
 beforeEach(() => {
   vi.mocked(eventTypesList).mockReset();
   vi.mocked(adminEventTypesCreate).mockReset();
+  vi.mocked(adminEventTypesUpdate).mockReset();
+  vi.mocked(adminEventTypesRemove).mockReset();
 });
 
 const introCall = {
@@ -134,5 +143,123 @@ describe('AdminEventTypesPage', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }));
 
     expect(await dialog.findByText('Тип встречи «intro-call» уже существует.')).toBeDefined();
+  });
+
+  it('открывает форму редактирования с заполненными полями и неизменяемым идентификатором', async () => {
+    const updated = { ...introCall, title: 'Новое знакомство', durationMinutes: 60 };
+
+    vi.mocked(eventTypesList)
+      .mockResolvedValueOnce({ data: [introCall], error: undefined } as never)
+      .mockResolvedValueOnce({ data: [updated], error: undefined } as never);
+    vi.mocked(adminEventTypesUpdate).mockResolvedValue({
+      data: updated,
+      error: undefined,
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    expect(dialog.getByText('Изменить тип встречи')).toBeDefined();
+
+    const idInput = dialog.getByLabelText(/Идентификатор/) as HTMLInputElement;
+    expect(idInput.value).toBe('intro-call');
+    expect(idInput.disabled).toBe(true);
+    expect((dialog.getByLabelText(/Название/) as HTMLInputElement).value).toBe('Знакомство');
+
+    fireEvent.change(dialog.getByLabelText(/Название/), { target: { value: 'Новое знакомство' } });
+    fireEvent.change(dialog.getByLabelText(/Длительность, минут/), { target: { value: '60' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => {
+      expect(adminEventTypesUpdate).toHaveBeenCalledWith({
+        path: { id: 'intro-call' },
+        body: {
+          title: 'Новое знакомство',
+          description: 'Короткий созвон, чтобы обсудить задачу.',
+          durationMinutes: 60,
+        },
+      });
+    });
+
+    expect(await screen.findByRole('cell', { name: 'Новое знакомство' })).toBeDefined();
+    expect(screen.getByRole('cell', { name: '60 мин' })).toBeDefined();
+  });
+
+  it('показывает ошибку валидации при редактировании и оставляет форму открытой', async () => {
+    vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
+    vi.mocked(adminEventTypesUpdate).mockResolvedValue({
+      data: undefined,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Проверьте данные формы.',
+        details: [{ field: 'durationMinutes', message: 'Значение должно быть не больше 480.' }],
+      },
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.change(dialog.getByLabelText(/Длительность, минут/), { target: { value: '500' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Сохранить' }));
+
+    expect(await dialog.findByText('Проверьте данные формы.')).toBeDefined();
+    expect(dialog.getByText('durationMinutes: Значение должно быть не больше 480.')).toBeDefined();
+    expect(screen.getByRole('dialog')).toBeDefined();
+  });
+
+  it('удаляет тип встречи только после подтверждения', async () => {
+    vi.mocked(eventTypesList)
+      .mockResolvedValueOnce({ data: [introCall], error: undefined } as never)
+      .mockResolvedValueOnce({ data: [], error: undefined } as never);
+    vi.mocked(adminEventTypesRemove).mockResolvedValue({
+      data: undefined,
+      error: undefined,
+    } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    expect(dialog.getByText(/intro-call/)).toBeDefined();
+    fireEvent.click(dialog.getByRole('button', { name: 'Удалить' }));
+
+    await waitFor(() => {
+      expect(adminEventTypesRemove).toHaveBeenCalledWith({ path: { id: 'intro-call' } });
+    });
+
+    expect(await screen.findByText('Пока нет типов встреч')).toBeDefined();
+  });
+
+  it('не удаляет тип встречи, если подтверждение отменено', async () => {
+    vi.mocked(eventTypesList).mockResolvedValue({ data: [introCall], error: undefined } as never);
+
+    renderAdminPage();
+
+    expect(await screen.findByRole('cell', { name: 'Знакомство' })).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+
+    fireEvent.click(dialog.getByRole('button', { name: 'Отмена' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(adminEventTypesRemove).not.toHaveBeenCalled();
   });
 });

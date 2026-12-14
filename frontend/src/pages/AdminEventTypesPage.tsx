@@ -14,8 +14,13 @@ import {
   Title,
 } from '@mantine/core';
 import { useCallback, useEffect, useState } from 'react';
-import type { EventType, EventTypeIdTaken, ValidationError } from '../api/generated';
-import { adminEventTypesCreate, eventTypesList } from '../api/generated';
+import type { EventType, EventTypeIdTaken, NotFoundError, ValidationError } from '../api/generated';
+import {
+  adminEventTypesCreate,
+  adminEventTypesRemove,
+  adminEventTypesUpdate,
+  eventTypesList,
+} from '../api/generated';
 import { AdminTabs } from '../components/AdminTabs';
 
 type LoadState =
@@ -42,8 +47,18 @@ const emptyForm: FormValues = {
   durationMinutes: '',
 };
 
+/** Переводит тип встречи в значения формы редактирования. */
+function formFrom(eventType: EventType): FormValues {
+  return {
+    id: eventType.id,
+    title: eventType.title,
+    description: eventType.description,
+    durationMinutes: String(eventType.durationMinutes),
+  };
+}
+
 /** Переводит тело ошибки контракта в понятное сообщение формы. */
-function formErrorFrom(error: ValidationError | EventTypeIdTaken): FormError {
+function formErrorFrom(error: ValidationError | EventTypeIdTaken | NotFoundError): FormError {
   if (error.code === 'VALIDATION_ERROR' && error.details && error.details.length > 0) {
     return {
       message: error.message,
@@ -54,13 +69,17 @@ function formErrorFrom(error: ValidationError | EventTypeIdTaken): FormError {
   return { message: error.message };
 }
 
-/** Админский экран типов встреч: список, создание и ошибки валидации. */
+/** Админский экран типов встреч: список, создание, изменение и удаление. */
 export function AdminEventTypesPage() {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [formOpened, setFormOpened] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<FormError | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EventType | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const showEventTypes = useCallback((eventTypes: EventType[] | undefined): void => {
     setState(eventTypes ? { status: 'ready', eventTypes } : { status: 'failed' });
@@ -95,14 +114,31 @@ export function AdminEventTypesPage() {
     }
   };
 
-  const openForm = (): void => {
+  const openCreateForm = (): void => {
+    setEditingId(null);
     setForm(emptyForm);
+    setFormError(null);
+    setFormOpened(true);
+  };
+
+  const openEditForm = (eventType: EventType): void => {
+    setEditingId(eventType.id);
+    setForm(formFrom(eventType));
     setFormError(null);
     setFormOpened(true);
   };
 
   const closeForm = (): void => {
     setFormOpened(false);
+  };
+
+  const openDeleteConfirm = (eventType: EventType): void => {
+    setDeleteTarget(eventType);
+    setDeleteError(null);
+  };
+
+  const closeDeleteConfirm = (): void => {
+    setDeleteTarget(null);
   };
 
   const updateField = (field: keyof FormValues, value: string): void => {
@@ -113,15 +149,16 @@ export function AdminEventTypesPage() {
     setSaving(true);
     setFormError(null);
 
+    const body = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      durationMinutes: Number(form.durationMinutes),
+    };
+
     try {
-      const result = await adminEventTypesCreate({
-        body: {
-          id: form.id.trim(),
-          title: form.title.trim(),
-          description: form.description.trim(),
-          durationMinutes: Number(form.durationMinutes),
-        },
-      });
+      const result = editingId
+        ? await adminEventTypesUpdate({ path: { id: editingId }, body })
+        : await adminEventTypesCreate({ body: { id: form.id.trim(), ...body } });
 
       if (result.error) {
         setFormError(formErrorFrom(result.error));
@@ -135,6 +172,31 @@ export function AdminEventTypesPage() {
       setFormError({ message: 'Не удалось сохранить тип встречи. Попробуйте ещё раз.' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!deleteTarget) {
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError(null);
+
+    try {
+      const result = await adminEventTypesRemove({ path: { id: deleteTarget.id } });
+
+      if (result.error) {
+        setDeleteError(result.error.message);
+        return;
+      }
+
+      setDeleteTarget(null);
+      await reloadEventTypes();
+    } catch {
+      setDeleteError('Не удалось удалить тип встречи. Попробуйте ещё раз.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -152,7 +214,7 @@ export function AdminEventTypesPage() {
             <Text c="dimmed">Эти типы встреч видят гости на странице записи.</Text>
           </Stack>
 
-          <Button onClick={openForm}>Создать тип встречи</Button>
+          <Button onClick={openCreateForm}>Создать тип встречи</Button>
         </Group>
 
         {state.status === 'loading' ? <Loader data-testid="event-types-loader" /> : null}
@@ -176,6 +238,7 @@ export function AdminEventTypesPage() {
                 <Table.Th>Название</Table.Th>
                 <Table.Th>Идентификатор</Table.Th>
                 <Table.Th>Длительность</Table.Th>
+                <Table.Th>Действия</Table.Th>
               </Table.Tr>
             </Table.Thead>
 
@@ -185,6 +248,26 @@ export function AdminEventTypesPage() {
                   <Table.Td>{eventType.title}</Table.Td>
                   <Table.Td>{eventType.id}</Table.Td>
                   <Table.Td>{eventType.durationMinutes} мин</Table.Td>
+                  <Table.Td>
+                    <Group gap="xs" wrap="nowrap">
+                      <Button
+                        variant="subtle"
+                        size="compact-sm"
+                        onClick={() => openEditForm(eventType)}
+                      >
+                        Изменить
+                      </Button>
+
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        size="compact-sm"
+                        onClick={() => openDeleteConfirm(eventType)}
+                      >
+                        Удалить
+                      </Button>
+                    </Group>
+                  </Table.Td>
                 </Table.Tr>
               ))}
             </Table.Tbody>
@@ -195,7 +278,7 @@ export function AdminEventTypesPage() {
       <Modal
         opened={formOpened}
         onClose={closeForm}
-        title="Новый тип встречи"
+        title={editingId ? 'Изменить тип встречи' : 'Новый тип встречи'}
         transitionProps={{ duration: 0 }}
       >
         <form
@@ -224,6 +307,7 @@ export function AdminEventTypesPage() {
               description="Строчные латинские буквы, цифры и дефисы."
               placeholder="intro-call"
               value={form.id}
+              disabled={editingId !== null}
               onChange={(event) => updateField('id', event.currentTarget.value)}
               required
             />
@@ -265,6 +349,36 @@ export function AdminEventTypesPage() {
             </Group>
           </Stack>
         </form>
+      </Modal>
+
+      <Modal
+        opened={deleteTarget !== null}
+        onClose={closeDeleteConfirm}
+        title="Удалить тип встречи"
+        transitionProps={{ duration: 0 }}
+      >
+        <Stack gap="md">
+          {deleteError ? (
+            <Alert color="red" title={deleteError}>
+              Тип встречи не удалён.
+            </Alert>
+          ) : null}
+
+          <Text>
+            Удалить тип встречи «{deleteTarget?.title}» ({deleteTarget?.id})? Существующие записи
+            сохранятся и останутся у владельца.
+          </Text>
+
+          <Group justify="flex-end">
+            <Button variant="default" onClick={closeDeleteConfirm}>
+              Отмена
+            </Button>
+
+            <Button color="red" loading={deleting} onClick={() => void confirmDelete()}>
+              Удалить
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
     </Container>
   );
